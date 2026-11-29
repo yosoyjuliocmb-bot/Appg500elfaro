@@ -3,25 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0c4a6e" />
-  <title>Limpieza - El Faro de Santander</title>
+  <meta name="theme-color" content="#3b1d6e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Clave 0307-17 A&C" />
+  <title>Clave 0307-17 A&amp;C-el faro de Santander</title>
+  <link id="pwaManifestLink" rel="manifest" href="" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --accent: #0ea5e9;
-      --green: #16a34a;
-      --green-bg: rgba(22, 163, 74, 0.16);
-      --red: #dc2626;
-      --red-bg: rgba(220, 38, 38, 0.18);
-      --amber: #d97706;
-      --amber-bg: rgba(217, 119, 6, 0.16);
-      --off: #64748b;
-      --off-bg: rgba(100, 116, 139, 0.16);
+      --bg: #140d24;
+      --card: #22163b;
+      --card-2: #120b22;
+      --text: #f5f3ff;
+      --muted: #c4b5fd;
+      --border: #4c2e82;
+      --purple: #7c3aed;
+      --lila: #c084fc;
+      --azul: #0284c7;
+      --azul-claro: #38bdf8;
+      --verde: #16a34a;
+      --verdecito: #4ade80;
+      --green-bg: rgba(74, 222, 128, 0.14);
+      --red: #e11d48;
+      --red-bg: rgba(225, 29, 72, 0.16);
+      --amber: #c084fc;
+      --amber-bg: rgba(192, 132, 252, 0.15);
+      --off: #6b5b95;
+      --off-bg: rgba(107, 91, 149, 0.16);
     }
 
     * { box-sizing: border-box; }
@@ -29,40 +38,62 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top right, rgba(2, 132, 199, 0.14), transparent 42%),
+                  radial-gradient(circle at bottom left, rgba(74, 222, 128, 0.10), transparent 45%),
+                  var(--bg);
       color: var(--text);
-      padding-bottom: 40px;
+      padding-bottom: 44px;
     }
 
     header {
-      background: linear-gradient(135deg, #0c4a6e, #0f172a);
-      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #3b1d6e 0%, #241547 58%, #0c3b5e 100%);
+      border-bottom: 1px solid #6d4aff;
       padding: 14px 16px;
       position: sticky;
       top: 0;
       z-index: 20;
     }
 
-    .brand-title { font-size: 1.12rem; font-weight: 800; margin: 0; }
-    .brand-sub { font-size: 0.8rem; color: #bae6fd; margin-top: 2px; }
+    .brand-title { font-size: 1.12rem; font-weight: 800; margin: 0; color: #f5f3ff; }
+    .brand-sub { font-size: 0.8rem; color: #ddd6fe; margin-top: 2px; }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
     .estado-guardado {
       display: inline-block;
-      margin-top: 8px;
       font-size: 0.74rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.7);
-      border: 1px solid #38bdf8;
-      color: #e0f2fe;
+      background: rgba(18, 11, 34, 0.75);
+      border: 1px solid #c084fc;
+      color: #f3e8ff;
+    }
+
+    .install-btn {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0284c7, #16a34a);
+      border: 1px solid #86efac;
+      color: #ffffff;
+      display: none;
+      cursor: pointer;
     }
 
     main { padding: 14px; max-width: 960px; margin: 0 auto; }
 
     .summary-box {
-      background: var(--card);
+      background: linear-gradient(160deg, rgba(59, 29, 110, 0.55), var(--card));
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 14px;
       margin-bottom: 14px;
     }
@@ -81,9 +112,9 @@
 
     .stat {
       background: var(--card-2);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 8px 6px;
-      border: 1px solid var(--border);
+      border: 1px solid #5b3a96;
     }
 
     .stat strong { display: block; font-size: 1.08rem; }
@@ -99,14 +130,14 @@
       font-weight: 700;
       cursor: pointer;
       color: #fff;
-      background: var(--accent);
+      background: linear-gradient(135deg, #7c3aed, #0284c7);
     }
 
     button.btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
-    button.secondary { background: #334155; }
+    button.secondary { background: #4c2e82; color: #f3e8ff; }
     button.danger { background: var(--red); }
-    button.success { background: var(--green); }
-    button.ghost { background: #1e293b; border: 1px solid #475569; color: #e2e8f0; }
+    button.success { background: linear-gradient(135deg, #16a34a, #22c55e); color: #052e16; }
+    button.ghost { background: #1a1030; border: 1px solid #9333ea; color: #e9d5ff; }
 
     .grid-tarjetas {
       display: grid;
@@ -121,10 +152,26 @@
       padding: 14px;
     }
 
-    .ficha.estado-verde { border-color: var(--green); background: linear-gradient(180deg, var(--green-bg), var(--card)); }
-    .ficha.estado-rojo { border-color: var(--red); background: linear-gradient(180deg, var(--red-bg), var(--card)); }
-    .ficha.estado-pendiente { border-color: var(--amber); background: linear-gradient(180deg, var(--amber-bg), var(--card)); }
-    .ficha.estado-descanso { border-color: var(--off); background: linear-gradient(180deg, var(--off-bg), var(--card)); opacity: 0.92; }
+    .ficha.estado-verde {
+      border-color: var(--verdecito);
+      background: linear-gradient(180deg, var(--green-bg), rgba(2, 132, 199, 0.08) 55%, var(--card));
+    }
+
+    .ficha.estado-rojo {
+      border-color: #c084fc;
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.16), var(--card));
+    }
+
+    .ficha.estado-pendiente {
+      border-color: var(--azul-claro);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.14), rgba(192, 132, 252, 0.10) 60%, var(--card));
+    }
+
+    .ficha.estado-descanso {
+      border-color: var(--off);
+      background: linear-gradient(180deg, var(--off-bg), var(--card));
+      opacity: 0.92;
+    }
 
     .ficha-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
@@ -136,9 +183,9 @@
       white-space: nowrap;
     }
 
-    .badge-verde { background: var(--green); color: #fff; }
-    .badge-rojo { background: var(--red); color: #fff; }
-    .badge-pendiente { background: var(--amber); color: #fff; }
+    .badge-verde { background: linear-gradient(135deg, #16a34a, #4ade80); color: #052e16; }
+    .badge-rojo { background: #7e22ce; color: #f3e8ff; }
+    .badge-pendiente { background: linear-gradient(135deg, #0284c7, #a855f7); color: #fff; }
     .badge-descanso { background: var(--off); color: #fff; }
 
     .campos { margin-top: 10px; display: grid; gap: 8px; }
@@ -147,20 +194,20 @@
       width: 100%;
       background: var(--card-2);
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid #6d4aff;
       border-radius: 9px;
       padding: 8px 10px;
       font-size: 0.84rem;
     }
 
-    .status-note { font-size: 0.8rem; color: #7dd3fc; margin-top: 6px; font-weight: 700; }
+    .status-note { font-size: 0.8rem; color: #86efac; margin-top: 6px; font-weight: 700; }
     .meta-small { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
 
     .puntos-lista { margin-top: 8px; display: grid; gap: 8px; }
 
     .punto-item {
       background: var(--card-2);
-      border: 1px solid var(--border);
+      border: 1px solid #4c2e82;
       border-radius: 10px;
       padding: 9px 10px;
       display: flex;
@@ -170,12 +217,12 @@
     }
 
     .punto-item.listo {
-      border-color: rgba(22, 163, 74, 0.75);
-      background: rgba(22, 163, 74, 0.14);
+      border-color: rgba(74, 222, 128, 0.8);
+      background: linear-gradient(135deg, rgba(74, 222, 128, 0.16), rgba(2, 132, 199, 0.10));
     }
 
-    .punto-nombre { font-size: 0.84rem; font-weight: 800; color: #f8fafc; }
-    .punto-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .punto-nombre { font-size: 0.84rem; font-weight: 800; color: #f5f3ff; }
+    .punto-sub { font-size: 0.72rem; color: #d8b4fe; margin-top: 2px; }
 
     .punto-galeria {
       display: flex;
@@ -190,7 +237,7 @@
       height: 58px;
       object-fit: cover;
       border-radius: 8px;
-      border: 1px solid #38bdf8;
+      border: 1px solid #86efac;
       cursor: pointer;
     }
 
@@ -198,9 +245,9 @@
       margin: 8px 0;
       padding: 10px;
       border-radius: 10px;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px dashed #64748b;
-      color: #cbd5e1;
+      background: rgba(26, 16, 48, 0.65);
+      border: 1px dashed #a855f7;
+      color: #e9d5ff;
       font-size: 0.84rem;
       font-weight: 600;
     }
@@ -208,7 +255,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(10, 5, 22, 0.82);
       display: none;
       align-items: center;
       justify-content: center;
@@ -220,7 +267,7 @@
 
     .modal-box {
       background: var(--card);
-      border: 1px solid var(--border);
+      border: 1px solid #a855f7;
       border-radius: 16px;
       padding: 16px;
       width: 100%;
@@ -232,26 +279,30 @@
 </head>
 <body>
   <header>
-    <h1 class="brand-title">Control de Limpieza · El Faro de Santander</h1>
-    <div class="brand-sub">Tarjetas por persona · Bocatomas, motobombas, pozos, vaciados, aceitera y dispensador</div>
-    <span id="estadoGuardado" class="estado-guardado">Listo para usar</span>
+    <h1 class="brand-title">Clave 0307-17 A&amp;C-el faro de Santander</h1>
+    <div class="brand-sub">Estación G500 · 6 cajeros · Limpieza, Pase de Lista y Ventas de Aceites</div>
+    <div class="header-badges">
+      <span id="estadoGuardado" class="estado-guardado">Listo para usar</span>
+      <button id="btnInstalarApp" type="button" class="install-btn">Instalar App</button>
+    </div>
   </header>
 
   <main>
     <div class="summary-box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <strong>Avance General de Limpieza</strong>
-        <span id="resumenTexto" class="status-note" style="margin:0;">0 / 4 listos</span>
+        <span id="resumenTexto" class="status-note" style="margin:0;">0 / 4 completos</span>
       </div>
 
       <div class="stats-row">
         <div class="stat"><strong id="cntVerde" style="color:#4ade80;">0</strong><span>Completos (Verde)</span></div>
-        <div class="stat"><strong id="cntRojo" style="color:#f87171;">0</strong><span>Sin evidencia (Rojo)</span></div>
-        <div class="stat"><strong id="cntPendiente" style="color:#fbbf24;">0</strong><span>A medias</span></div>
-        <div class="stat"><strong id="cntFuera" style="color:#cbd5e1;">0</strong><span>No les toca hoy</span></div>
+        <div class="stat"><strong id="cntRojo" style="color:#e879f9;">0</strong><span>Sin evidencia (Morado)</span></div>
+        <div class="stat"><strong id="cntPendiente" style="color:#38bdf8;">0</strong><span>En proceso (Azul/Lila)</span></div>
+        <div class="stat"><strong id="cntFuera" style="color:#c4b5fd;">0</strong><span>No les toca hoy</span></div>
       </div>
 
       <div class="toolbar">
+        <button id="btnSincronizarAhora" type="button">Sincronizar nube</button>
         <button id="btnRotarPaquetes" type="button" class="secondary">Rotar paquetes entre activos</button>
         <button id="btnReiniciarFotos" type="button" class="ghost">Limpiar fotos de hoy</button>
       </div>
@@ -267,9 +318,9 @@
       <div id="modalFotoSub" class="meta-small">Toma una foto o elígela de tu galería y toca "Guardar foto".</div>
       <div class="campos">
         <input id="inputFotoArchivo" type="file" accept="image/*" capture="environment" />
-        <img id="previewFotoModal" src="" alt="Vista previa" style="display:none; width:100%; max-height:240px; object-fit:contain; border-radius:10px; border:1px solid var(--border); background:#0b1220;" />
+        <img id="previewFotoModal" src="" alt="Vista previa" style="display:none; width:100%; max-height:240px; object-fit:contain; border-radius:10px; border:1px solid #6d4aff; background:#120b22;" />
         <input id="inputNotaPunto" type="text" placeholder="Nota opcional (ej. limpio y sin derrames)..." />
-        <div id="mensajeFotoModal" class="meta-small" style="color:#7dd3fc;"></div>
+        <div id="mensajeFotoModal" class="meta-small" style="color:#86efac;"></div>
       </div>
       <div class="ficha-actions" style="margin-top:14px;">
         <button id="btnGuardarFoto" type="button" class="success">Guardar foto</button>
@@ -283,7 +334,7 @@
     <div class="modal-box">
       <h3 id="modalVerFotoTitulo" style="margin-top:0;">Evidencia</h3>
       <div id="modalVerFotoMeta" class="meta-small"></div>
-      <img id="imgVerFotoGrande" src="" alt="Evidencia grande" style="width:100%; max-height:65vh; object-fit:contain; border-radius:12px; border:1px solid var(--border); background:#0b1220; margin-top:10px;" />
+      <img id="imgVerFotoGrande" src="" alt="Evidencia grande" style="width:100%; max-height:65vh; object-fit:contain; border-radius:12px; border:1px solid #6d4aff; background:#120b22; margin-top:10px;" />
       <div class="ficha-actions" style="margin-top:14px;">
         <button id="btnCerrarVerFoto" type="button" class="secondary">Cerrar</button>
       </div>
@@ -291,7 +342,83 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "faro_limpieza_directa_v1";
+    (function inicializarPWA() {
+      try {
+        const iconoSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="110" fill="#3b1d6e"/>
+          <circle cx="256" cy="256" r="185" fill="#4ade80" opacity="0.18"/>
+          <text x="256" y="245" text-anchor="middle" font-family="sans-serif" font-size="112" font-weight="900" fill="#f5f3ff">G500</text>
+          <text x="256" y="330" text-anchor="middle" font-family="sans-serif" font-size="54" font-weight="700" fill="#86efac">LIMPIEZA</text>
+        </svg>`;
+        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconoSvg);
+
+        const manifestObj = {
+          id: location.href,
+          name: "Clave 0307-17 A&C-el faro de Santander",
+          short_name: "Clave 0307-17 A&C",
+          description: "Estación G500 · 6 cajeros · Limpieza, Pase de Lista y Ventas de Aceites",
+          start_url: location.href,
+          scope: "./",
+          display: "standalone",
+          display_override: ["standalone", "minimal-ui"],
+          orientation: "portrait",
+          background_color: "#140d24",
+          theme_color: "#3b1d6e",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "maskable" }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const linkEl = document.getElementById("pwaManifestLink");
+        if (linkEl) linkEl.href = manifestURL;
+
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+          const swCode = `
+            self.addEventListener("install", e => { self.skipWaiting(); });
+            self.addEventListener("activate", e => { e.waitUntil(self.clients.claim()); });
+            self.addEventListener("fetch", e => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch {}
+    })();
+
+    let deferredInstallPrompt = null;
+    const btnInstalarApp = document.getElementById("btnInstalarApp");
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      btnInstalarApp.style.display = "inline-block";
+    });
+
+    btnInstalarApp.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      btnInstalarApp.style.display = "none";
+    });
+
+    window.addEventListener("appinstalled", () => {
+      btnInstalarApp.style.display = "none";
+      deferredInstallPrompt = null;
+    });
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA5lNh2hQkKcIXRzCXSKLhYJxf1vpmYH1w",
+      projectId: "farosantader"
+    };
+    const FIREBASE_LIMPIEZA_URL = `https://${FIREBASE_CONFIG.projectId}-default-rtdb.firebaseio.com/faro_limpieza_nuevo`;
+
+    const STORAGE_KEY = "faro_limpieza_nuevo_v1";
     const PERSONAS = ["Ana", "Julio", "Alma", "Fátima", "Xochitl", "Karla"];
 
     const PAQUETES = [
@@ -355,7 +482,8 @@
             puntos: crearPuntos(paq),
             estado: participa ? "rojo" : "descanso"
           };
-        })
+        }),
+        updatedAt: Date.now()
       };
     }
 
@@ -375,44 +503,132 @@
       }
     }
 
-    function cargarEstado() {
+    function normalizarEstado(rawObj) {
+      const base = crearEstadoInicial();
+      if (!rawObj || typeof rawObj !== "object") return base;
+      const rawFichas = Array.isArray(rawObj.fichas)
+        ? rawObj.fichas
+        : (rawObj.fichas && typeof rawObj.fichas === "object" ? Object.values(rawObj.fichas) : []);
+
+      const fichas = PERSONAS.map((nombre, idx) => {
+        const paqDef = PAQUETES[idx % PAQUETES.length];
+        const f = rawFichas.find(x => x && (x.nombre === nombre || Number(x.id) === idx)) || rawFichas[idx] || {};
+        const turno = ["Manana", "Tarde", "Noche", "Descanso"].includes(f.turno) ? f.turno : (idx < 2 ? "Manana" : idx < 4 ? "Tarde" : idx === 4 ? "Noche" : "Descanso");
+        const paqueteTitulo = f.paqueteTitulo || paqDef.titulo;
+        const paqMatch = PAQUETES.find(p => p.titulo === paqueteTitulo) || paqDef;
+
+        let puntos = [];
+        if (Array.isArray(f.puntos) && f.puntos.length > 0) {
+          puntos = f.puntos.map((p, pIdx) => {
+            if (typeof p === "string") return { nombre: p, fotos: [], nota: "" };
+            const fotos = Array.isArray(p && p.fotos)
+              ? p.fotos.filter(ft => ft && typeof ft.data === "string" && ft.data.length > 0)
+              : [];
+            return {
+              nombre: (p && p.nombre) || paqMatch.puntos[pIdx] || `Punto ${pIdx + 1}`,
+              fotos,
+              nota: (p && p.nota) || ""
+            };
+          });
+        } else {
+          puntos = crearPuntos(paqMatch);
+        }
+
+        const fichaNormalizada = {
+          id: idx,
+          nombre,
+          turno,
+          participa: turno === "Manana" || turno === "Tarde",
+          paqueteTitulo,
+          puntos,
+          estado: "rojo"
+        };
+        actualizarEstadoFicha(fichaNormalizada);
+        return fichaNormalizada;
+      });
+
+      return {
+        fichas,
+        updatedAt: Number(rawObj.updatedAt || Date.now())
+      };
+    }
+
+    function cargarEstadoLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return crearEstadoInicial();
-        const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.fichas) || parsed.fichas.length !== PERSONAS.length) {
-          return crearEstadoInicial();
-        }
-        parsed.fichas.forEach((f, idx) => {
-          const paqDef = PAQUETES[idx % PAQUETES.length];
-          f.id = idx;
-          f.nombre = PERSONAS[idx];
-          f.turno = ["Manana", "Tarde", "Noche", "Descanso"].includes(f.turno) ? f.turno : "Manana";
-          f.paqueteTitulo = f.paqueteTitulo || paqDef.titulo;
-          if (!Array.isArray(f.puntos) || f.puntos.length === 0) {
-            f.puntos = crearPuntos(paqDef);
-          }
-          f.puntos.forEach(p => {
-            if (!Array.isArray(p.fotos)) p.fotos = [];
-          });
-          actualizarEstadoFicha(f);
-        });
-        return parsed;
+        return normalizarEstado(JSON.parse(raw));
       } catch {
         return crearEstadoInicial();
       }
     }
 
-    let state = cargarEstado();
+    let state = cargarEstadoLocal();
+    let syncActiva = false;
+
+    function fetchConTimeout(url, options = {}, ms = 4000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(t));
+    }
+
+    async function subirNube() {
+      if (!FIREBASE_LIMPIEZA_URL || navigator.onLine === false) return;
+      const pill = document.getElementById("estadoGuardado");
+      try {
+        const res = await fetchConTimeout(`${FIREBASE_LIMPIEZA_URL}.json?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        }, 4500);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        pill.textContent = "Guardado en teléfono y nube · " + ahoraHora();
+      } catch {
+        pill.textContent = "Guardado en teléfono · " + ahoraHora();
+      }
+    }
+
+    async function bajarNube() {
+      if (syncActiva || !FIREBASE_LIMPIEZA_URL || navigator.onLine === false) return;
+      syncActiva = true;
+      const pill = document.getElementById("estadoGuardado");
+      try {
+        const res = await fetchConTimeout(`${FIREBASE_LIMPIEZA_URL}.json?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`, {}, 4000);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const remote = await res.json();
+        if (remote && typeof remote === "object") {
+          const remoteTs = Number(remote.updatedAt || 0);
+          const localTs = Number(state.updatedAt || 0);
+          if (remoteTs > localTs) {
+            state = normalizarEstado(remote);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+            render();
+            pill.textContent = "Sincronizado con nube · " + ahoraHora();
+          } else if (localTs > remoteTs) {
+            await subirNube();
+          } else {
+            pill.textContent = "Nube al día · " + ahoraHora();
+          }
+        } else {
+          await subirNube();
+        }
+      } catch {
+        pill.textContent = "Modo teléfono listo · " + ahoraHora();
+      } finally {
+        syncActiva = false;
+      }
+    }
 
     function guardarEstado() {
+      state.updatedAt = Date.now();
       const pill = document.getElementById("estadoGuardado");
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        pill.textContent = "Guardado en el teléfono · " + ahoraHora();
+        pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } catch {
-        pill.textContent = "Guardado en sesión (espacio lleno en fotos)";
+        pill.textContent = "Guardado en pantalla · " + ahoraHora();
       }
+      subirNube().catch(() => {});
     }
 
     function comprimirFoto(dataUrl, maxAncho = 520, calidad = 0.55) {
@@ -438,6 +654,7 @@
     }
 
     function render() {
+      state = normalizarEstado(state);
       let activos = 0, verde = 0, rojo = 0, pendiente = 0, fuera = 0;
 
       state.fichas.forEach(f => {
@@ -665,6 +882,10 @@
       document.getElementById("imgVerFotoGrande").src = "";
     });
 
+    document.getElementById("btnSincronizarAhora").addEventListener("click", () => {
+      bajarNube();
+    });
+
     document.getElementById("btnRotarPaquetes").addEventListener("click", () => {
       const activos = state.fichas.filter(f => f.participa);
       if (activos.length < 2) return;
@@ -694,7 +915,12 @@
       render();
     });
 
+    window.addEventListener("online", () => {
+      bajarNube();
+    });
+
     render();
+    bajarNube();
   </script>
 </body>
 </html>
