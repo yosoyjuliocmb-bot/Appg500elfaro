@@ -42,7 +42,7 @@
                   radial-gradient(circle at bottom left, rgba(74, 222, 128, 0.10), transparent 45%),
                   var(--bg);
       color: var(--text);
-      padding-bottom: 44px;
+      padding-bottom: 48px;
     }
 
     header {
@@ -54,7 +54,15 @@
       z-index: 20;
     }
 
-    .brand-title { font-size: 1.12rem; font-weight: 800; margin: 0; color: #f5f3ff; }
+    .brand-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin: 0;
+      color: #f5f3ff;
+      user-select: none;
+      cursor: pointer;
+    }
+
     .brand-sub { font-size: 0.8rem; color: #ddd6fe; margin-top: 2px; }
 
     .header-badges {
@@ -74,7 +82,22 @@
       background: rgba(18, 11, 34, 0.75);
       border: 1px solid #c084fc;
       color: #f3e8ff;
+      user-select: none;
+      cursor: pointer;
     }
+
+    .admin-pill {
+      display: none;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #16a34a, #0284c7);
+      border: 1px solid #86efac;
+      color: #ffffff;
+    }
+
+    .admin-pill.activo { display: inline-block; }
 
     .install-btn {
       font-size: 0.72rem;
@@ -90,13 +113,21 @@
 
     main { padding: 14px; max-width: 960px; margin: 0 auto; }
 
-    .summary-box {
+    .summary-box, .admin-panel {
       background: linear-gradient(160deg, rgba(59, 29, 110, 0.55), var(--card));
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px;
       margin-bottom: 14px;
     }
+
+    .admin-panel {
+      display: none;
+      border-color: #4ade80;
+      background: linear-gradient(165deg, rgba(22, 163, 74, 0.12), rgba(2, 132, 199, 0.10) 55%, var(--card));
+    }
+
+    .admin-panel.visible { display: block; }
 
     .stats-row {
       display: grid;
@@ -175,6 +206,12 @@
 
     .ficha-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
+    .ficha-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .badge {
       font-size: 0.72rem;
       font-weight: 800;
@@ -190,7 +227,40 @@
 
     .campos { margin-top: 10px; display: grid; gap: 8px; }
 
-    select, input[type="text"] {
+    .info-fija {
+      background: var(--card-2);
+      border: 1px solid #4c2e82;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      color: #e9d5ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .candado-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .candado-libre {
+      background: rgba(74, 222, 128, 0.18);
+      color: #86efac;
+      border: 1px solid #4ade80;
+    }
+
+    .candado-bloqueado {
+      background: rgba(192, 132, 252, 0.18);
+      color: #e9d5ff;
+      border: 1px solid #c084fc;
+    }
+
+    select, input[type="text"], input[type="password"] {
       width: 100%;
       background: var(--card-2);
       color: var(--text);
@@ -252,6 +322,71 @@
       font-weight: 600;
     }
 
+    .cumplimiento-lista {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .cumplimiento-fila {
+      background: var(--card-2);
+      border: 1px solid #5b3a96;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .claves-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .clave-item {
+      background: var(--card-2);
+      border: 1px solid #4c2e82;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+
+    .evidencias-admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .evidencia-card {
+      background: var(--card-2);
+      border: 1px solid #4c2e82;
+      border-radius: 10px;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .evidencia-card img {
+      width: 100%;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid #86efac;
+      cursor: pointer;
+    }
+
+    .evidencia-caption {
+      font-size: 0.68rem;
+      color: #e9d5ff;
+      margin-top: 4px;
+      line-height: 1.25;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -279,15 +414,38 @@
 </head>
 <body>
   <header>
-    <h1 class="brand-title">Clave 0307-17 A&amp;C-el faro de Santander</h1>
+    <h1 id="tituloSecretoAdmin" class="brand-title" title="Toca 7 veces para modo administrador">Clave 0307-17 A&amp;C-el faro de Santander</h1>
     <div class="brand-sub">Estación G500 · 6 cajeros · Limpieza, Pase de Lista y Ventas de Aceites</div>
     <div class="header-badges">
-      <span id="estadoGuardado" class="estado-guardado">Listo para usar</span>
+      <span id="estadoGuardado" class="estado-guardado">Auto-nube conectando...</span>
+      <span id="pillAdminActivo" class="admin-pill">Modo Administrador Activo</span>
       <button id="btnInstalarApp" type="button" class="install-btn">Instalar App</button>
     </div>
   </header>
 
   <main>
+    <!-- PANEL EXCLUSIVO DE ADMINISTRADOR -->
+    <section id="panelAdmin" class="admin-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong style="color:#86efac; font-size:0.98rem;">Panel de Control y Cumplimiento (Administrador)</strong>
+        <button id="btnSalirAdmin" type="button" class="btn-sm secondary">Salir de admin</button>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnRotarPaquetes" type="button" class="secondary">Rotar paquetes entre activos</button>
+        <button id="btnReiniciarFotos" type="button" class="danger">Limpiar fotos de hoy</button>
+      </div>
+
+      <div class="status-note" style="margin-top:12px;">Claves asignadas por compañero</div>
+      <div id="clavesEquipo" class="claves-grid"></div>
+
+      <div class="status-note" style="margin-top:14px;">Quién sí cumplió hoy</div>
+      <div id="cumplimientoEquipo" class="cumplimiento-lista"></div>
+
+      <div class="status-note" style="margin-top:14px;">Todas las evidencias subidas hoy</div>
+      <div id="galeriaAdminTodas" class="evidencias-admin-grid"></div>
+    </section>
+
     <div class="summary-box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <strong>Avance General de Limpieza</strong>
@@ -301,15 +459,43 @@
         <div class="stat"><strong id="cntFuera" style="color:#c4b5fd;">0</strong><span>No les toca hoy</span></div>
       </div>
 
-      <div class="toolbar">
-        <button id="btnSincronizarAhora" type="button">Sincronizar nube</button>
-        <button id="btnRotarPaquetes" type="button" class="secondary">Rotar paquetes entre activos</button>
-        <button id="btnReiniciarFotos" type="button" class="ghost">Limpiar fotos de hoy</button>
-      </div>
+      <div class="meta-small">Cada compañero tiene su clave para subir o quitar sus propias fotos y nadie puede alterar las de los demás. Todos pueden ver el avance y las evidencias.</div>
     </div>
 
     <div id="gridLimpieza" class="grid-tarjetas"></div>
   </main>
+
+  <!-- MODAL CONTRASEÑA DE COMPAÑERO -->
+  <div id="modalPersonaPass" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="modalPersonaTitulo" style="margin-top:0;">Clave de tarjeta</h3>
+      <div id="modalPersonaSub" class="meta-small">Ingresa tu contraseña personal para subir o quitar fotos en esta tarjeta.</div>
+      <div class="campos">
+        <input id="inputPassPersona" type="password" placeholder="Escribe tu clave..." autocomplete="off" />
+        <div id="msgPassPersona" class="meta-small" style="color:#f472b6;"></div>
+      </div>
+      <div class="ficha-actions" style="margin-top:14px;">
+        <button id="btnConfirmarPersonaPass" type="button" class="success">Desbloquear</button>
+        <button id="btnCancelarPersonaPass" type="button" class="secondary">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONTRASEÑA ADMINISTRADOR -->
+  <div id="modalAdminPass" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">Acceso Administrador</h3>
+      <div class="meta-small">Ingresa la contraseña de administrador para gestionar turnos, paquetes, limpieza y ver el panel de cumplimiento.</div>
+      <div class="campos">
+        <input id="inputPassAdmin" type="password" placeholder="Contraseña de administrador..." autocomplete="off" />
+        <div id="msgPassAdmin" class="meta-small" style="color:#f472b6;"></div>
+      </div>
+      <div class="ficha-actions" style="margin-top:14px;">
+        <button id="btnEntrarAdmin" type="button" class="success">Entrar</button>
+        <button id="btnCancelarAdmin" type="button" class="secondary">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL SUBIR FOTO -->
   <div id="modalFoto" class="modal-backdrop">
@@ -412,14 +598,18 @@
       deferredInstallPrompt = null;
     });
 
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyA5lNh2hQkKcIXRzCXSKLhYJxf1vpmYH1w",
-      projectId: "farosantader"
-    };
-    const FIREBASE_LIMPIEZA_URL = `https://${FIREBASE_CONFIG.projectId}-default-rtdb.firebaseio.com/faro_limpieza_nuevo`;
-
+    const FIREBASE_DB_URL = "https://farosantader-default-rtdb.firebaseio.com/faro_limpieza_nuevo.json";
     const STORAGE_KEY = "faro_limpieza_nuevo_v1";
+    const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
     const PERSONAS = ["Ana", "Julio", "Alma", "Fátima", "Xochitl", "Karla"];
+    const CLAVES_PERSONAS = {
+      "Ana": "1101",
+      "Julio": "1102",
+      "Alma": "1103",
+      "Fátima": "1104",
+      "Xochitl": "1105",
+      "Karla": "1106"
+    };
 
     const PAQUETES = [
       {
@@ -454,6 +644,113 @@
         ]
       }
     ];
+
+    let esAdmin = false;
+    let tarjetasDesbloqueadas = {};
+    let accionPendientePersona = null;
+    let toquesSecretos = 0;
+    let timerToques = null;
+
+    function tienePermisoTarjeta(fichaId) {
+      if (esAdmin) return true;
+      return Boolean(tarjetasDesbloqueadas[fichaId]);
+    }
+
+    function solicitarClavePersona(fichaId, callbackExito) {
+      if (tienePermisoTarjeta(fichaId)) {
+        callbackExito();
+        return;
+      }
+      const ficha = state.fichas[fichaId];
+      accionPendientePersona = { fichaId, callbackExito };
+      document.getElementById("modalPersonaTitulo").textContent = `Tarjeta de ${ficha.nombre}`;
+      document.getElementById("modalPersonaSub").textContent = `Escribe la clave de ${ficha.nombre} para subir o quitar fotos en su tarjeta.`;
+      document.getElementById("inputPassPersona").value = "";
+      document.getElementById("msgPassPersona").textContent = "";
+      document.getElementById("modalPersonaPass").classList.add("open");
+      setTimeout(() => document.getElementById("inputPassPersona").focus(), 80);
+    }
+
+    document.getElementById("btnCancelarPersonaPass").addEventListener("click", () => {
+      document.getElementById("modalPersonaPass").classList.remove("open");
+      accionPendientePersona = null;
+    });
+
+    document.getElementById("btnConfirmarPersonaPass").addEventListener("click", () => {
+      if (!accionPendientePersona) return;
+      const { fichaId, callbackExito } = accionPendientePersona;
+      const ficha = state.fichas[fichaId];
+      const claveEsperada = (CLAVES_PERSONAS[ficha.nombre] || "").trim().toLowerCase();
+      const ingresada = (document.getElementById("inputPassPersona").value || "").trim().toLowerCase();
+
+      if (ingresada && (ingresada === claveEsperada || CLAVES_ADMIN.includes(ingresada))) {
+        tarjetasDesbloqueadas[fichaId] = true;
+        document.getElementById("modalPersonaPass").classList.remove("open");
+        accionPendientePersona = null;
+        render();
+        callbackExito();
+      } else {
+        document.getElementById("msgPassPersona").textContent = `Clave incorrecta para ${ficha.nombre}.`;
+      }
+    });
+
+    document.getElementById("inputPassPersona").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        document.getElementById("btnConfirmarPersonaPass").click();
+      }
+    });
+
+    function registrarToqueSecreto() {
+      toquesSecretos++;
+      clearTimeout(timerToques);
+      timerToques = setTimeout(() => {
+        toquesSecretos = 0;
+      }, 2200);
+
+      if (toquesSecretos >= 7) {
+        toquesSecretos = 0;
+        clearTimeout(timerToques);
+        if (esAdmin) {
+          render();
+          return;
+        }
+        document.getElementById("inputPassAdmin").value = "";
+        document.getElementById("msgPassAdmin").textContent = "";
+        document.getElementById("modalAdminPass").classList.add("open");
+        setTimeout(() => document.getElementById("inputPassAdmin").focus(), 80);
+      }
+    }
+
+    document.getElementById("tituloSecretoAdmin").addEventListener("click", registrarToqueSecreto);
+    document.getElementById("estadoGuardado").addEventListener("click", registrarToqueSecreto);
+
+    document.getElementById("btnCancelarAdmin").addEventListener("click", () => {
+      document.getElementById("modalAdminPass").classList.remove("open");
+    });
+
+    document.getElementById("btnEntrarAdmin").addEventListener("click", () => {
+      const pass = (document.getElementById("inputPassAdmin").value || "").trim().toLowerCase();
+      if (CLAVES_ADMIN.includes(pass)) {
+        esAdmin = true;
+        document.getElementById("modalAdminPass").classList.remove("open");
+        document.getElementById("inputPassAdmin").value = "";
+        render();
+      } else {
+        document.getElementById("msgPassAdmin").textContent = "Contraseña incorrecta.";
+      }
+    });
+
+    document.getElementById("inputPassAdmin").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        document.getElementById("btnEntrarAdmin").click();
+      }
+    });
+
+    document.getElementById("btnSalirAdmin").addEventListener("click", () => {
+      esAdmin = false;
+      tarjetasDesbloqueadas = {};
+      render();
+    });
 
     function ahoraHora() {
       return new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: true });
@@ -565,35 +862,44 @@
 
     let state = cargarEstadoLocal();
     let syncActiva = false;
+    let pendienteSubir = false;
 
-    function fetchConTimeout(url, options = {}, ms = 4000) {
+    function fetchConTimeout(url, options = {}, ms = 7000) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), ms);
       return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(t));
     }
 
     async function subirNube() {
-      if (!FIREBASE_LIMPIEZA_URL || navigator.onLine === false) return;
+      if (!FIREBASE_DB_URL || navigator.onLine === false) {
+        pendienteSubir = true;
+        return;
+      }
       const pill = document.getElementById("estadoGuardado");
       try {
-        const res = await fetchConTimeout(`${FIREBASE_LIMPIEZA_URL}.json?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`, {
+        const res = await fetchConTimeout(FIREBASE_DB_URL, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(state)
-        }, 4500);
+        }, 7000);
         if (!res.ok) throw new Error("HTTP " + res.status);
-        pill.textContent = "Guardado en teléfono y nube · " + ahoraHora();
+        pendienteSubir = false;
+        pill.textContent = "Auto-nube activa · " + ahoraHora();
       } catch {
-        pill.textContent = "Guardado en teléfono · " + ahoraHora();
+        pendienteSubir = true;
+        pill.textContent = "Reintentando auto-nube · " + ahoraHora();
       }
     }
 
-    async function bajarNube() {
-      if (syncActiva || !FIREBASE_LIMPIEZA_URL || navigator.onLine === false) return;
+    async function sincronizarAutomatico() {
+      if (syncActiva || !FIREBASE_DB_URL || navigator.onLine === false) return;
       syncActiva = true;
       const pill = document.getElementById("estadoGuardado");
       try {
-        const res = await fetchConTimeout(`${FIREBASE_LIMPIEZA_URL}.json?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`, {}, 4000);
+        if (pendienteSubir) {
+          await subirNube();
+        }
+        const res = await fetchConTimeout(FIREBASE_DB_URL, {}, 7000);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remote = await res.json();
         if (remote && typeof remote === "object") {
@@ -603,17 +909,17 @@
             state = normalizarEstado(remote);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
             render();
-            pill.textContent = "Sincronizado con nube · " + ahoraHora();
-          } else if (localTs > remoteTs) {
+            pill.textContent = "Auto-nube actualizada · " + ahoraHora();
+          } else if (localTs > remoteTs || pendienteSubir) {
             await subirNube();
           } else {
-            pill.textContent = "Nube al día · " + ahoraHora();
+            pill.textContent = "Auto-nube conectada · " + ahoraHora();
           }
         } else {
           await subirNube();
         }
       } catch {
-        pill.textContent = "Modo teléfono listo · " + ahoraHora();
+        pill.textContent = "En espera de señal · " + ahoraHora();
       } finally {
         syncActiva = false;
       }
@@ -621,12 +927,13 @@
 
     function guardarEstado() {
       state.updatedAt = Date.now();
+      pendienteSubir = true;
       const pill = document.getElementById("estadoGuardado");
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        pill.textContent = "Guardado en teléfono · " + ahoraHora();
+        pill.textContent = "Subiendo a la nube... · " + ahoraHora();
       } catch {
-        pill.textContent = "Guardado en pantalla · " + ahoraHora();
+        pill.textContent = "Subiendo a la nube... · " + ahoraHora();
       }
       subirNube().catch(() => {});
     }
@@ -653,6 +960,101 @@
       });
     }
 
+    function abrirFotoGrande(fichaNombre, puntoNombre, foto, nota) {
+      document.getElementById("modalVerFotoTitulo").textContent = `${fichaNombre} · ${puntoNombre}`;
+      document.getElementById("modalVerFotoMeta").textContent = `Hora: ${foto.hora}${nota ? " · " + nota : ""}`;
+      document.getElementById("imgVerFotoGrande").src = foto.data;
+      document.getElementById("modalVerFoto").classList.add("open");
+    }
+
+    function renderPanelAdmin() {
+      const panel = document.getElementById("panelAdmin");
+      const pillAdmin = document.getElementById("pillAdminActivo");
+      if (!esAdmin) {
+        panel.classList.remove("visible");
+        pillAdmin.classList.remove("activo");
+        return;
+      }
+      panel.classList.add("visible");
+      pillAdmin.classList.add("activo");
+
+      const clavesBox = document.getElementById("clavesEquipo");
+      const listaComp = document.getElementById("cumplimientoEquipo");
+      const galeriaAll = document.getElementById("galeriaAdminTodas");
+      clavesBox.innerHTML = "";
+      listaComp.innerHTML = "";
+      galeriaAll.innerHTML = "";
+
+      PERSONAS.forEach(persona => {
+        const divClave = document.createElement("div");
+        divClave.className = "clave-item";
+        divClave.innerHTML = `<strong>${persona}:</strong> <span style="color:#86efac;">${CLAVES_PERSONAS[persona] || "—"}</span>`;
+        clavesBox.appendChild(divClave);
+      });
+
+      let totalFotosHoy = 0;
+
+      state.fichas.forEach(f => {
+        const totalPuntos = f.puntos.length;
+        const puntosListos = f.puntos.filter(p => p.fotos.length > 0).length;
+        const fotosPersona = f.puntos.reduce((acc, p) => acc + p.fotos.length, 0);
+        totalFotosHoy += fotosPersona;
+
+        let estatusTexto = "Pendiente";
+        let estatusColor = "#e879f9";
+        if (!f.participa) {
+          estatusTexto = f.turno === "Noche" ? "No limpia (Noche)" : "No limpia (Descanso)";
+          estatusColor = "#c4b5fd";
+        } else if (f.estado === "verde") {
+          estatusTexto = "CUMPLIÓ (100%)";
+          estatusColor = "#4ade80";
+        } else if (f.estado === "pendiente") {
+          estatusTexto = "A medias";
+          estatusColor = "#38bdf8";
+        }
+
+        const fila = document.createElement("div");
+        fila.className = "cumplimiento-fila";
+        fila.innerHTML = `
+          <div>
+            <strong>${f.nombre}</strong>
+            <span class="meta-small" style="margin-left:6px;">(${f.paqueteTitulo})</span>
+          </div>
+          <div style="text-align:right;">
+            <strong style="color:${estatusColor};">${estatusTexto}</strong>
+            <div class="meta-small" style="margin:0;">${puntosListos}/${totalPuntos} puntos · ${fotosPersona} foto(s)</div>
+          </div>
+        `;
+        listaComp.appendChild(fila);
+
+        f.puntos.forEach((pt, pIdx) => {
+          pt.fotos.forEach((ft, ftIdx) => {
+            const cardFoto = document.createElement("div");
+            cardFoto.className = "evidencia-card";
+            cardFoto.innerHTML = `
+              <img src="${ft.data}" alt="${f.nombre} - ${pt.nombre}" data-admin-ver="${f.id}|${pIdx}|${ftIdx}" />
+              <div class="evidencia-caption"><strong>${f.nombre}</strong><br/>${pt.nombre}<br/>${ft.hora}</div>
+            `;
+            galeriaAll.appendChild(cardFoto);
+          });
+        });
+      });
+
+      if (totalFotosHoy === 0) {
+        galeriaAll.innerHTML = `<div class="meta-small">Aún no hay evidencias subidas hoy.</div>`;
+      }
+
+      galeriaAll.querySelectorAll("[data-admin-ver]").forEach(img => {
+        img.addEventListener("click", () => {
+          const [fId, pIdx, ftIdx] = img.dataset.adminVer.split("|").map(Number);
+          const ficha = state.fichas[fId];
+          const punto = ficha.puntos[pIdx];
+          const foto = punto.fotos[ftIdx];
+          if (foto) abrirFotoGrande(ficha.nombre, punto.nombre, foto, punto.nota);
+        });
+      });
+    }
+
     function render() {
       state = normalizarEstado(state);
       let activos = 0, verde = 0, rojo = 0, pendiente = 0, fuera = 0;
@@ -675,6 +1077,8 @@
       document.getElementById("cntPendiente").textContent = pendiente;
       document.getElementById("cntFuera").textContent = fuera;
 
+      renderPanelAdmin();
+
       const grid = document.getElementById("gridLimpieza");
       grid.innerHTML = "";
 
@@ -691,25 +1095,51 @@
 
         const badgeClase = !f.participa ? "badge-descanso" : `badge-${f.estado}`;
         const listos = f.puntos.filter(p => p.fotos.length > 0).length;
+        const desbloqueada = tienePermisoTarjeta(f.id);
+
+        const turnoEtiqueta = f.turno === "Manana" ? "Turno Mañana"
+          : f.turno === "Tarde" ? "Turno Tarde"
+          : f.turno === "Noche" ? "Turno Noche (No limpia)"
+          : "Descanso (No limpia)";
 
         card.innerHTML = `
           <div class="ficha-top">
             <strong style="font-size:1.06rem;">${f.nombre}</strong>
-            <span class="badge ${badgeClase}">${badgeTexto}</span>
+            <div class="ficha-header-right">
+              <span class="badge ${badgeClase}">${badgeTexto}</span>
+              ${!esAdmin && f.participa ? `
+                <button type="button" class="btn-sm ${desbloqueada ? "ghost" : "secondary"}" data-clave-ficha="${f.id}">
+                  ${desbloqueada ? "Bloquear" : "Mi clave"}
+                </button>
+              ` : ""}
+            </div>
           </div>
 
           <div class="campos">
-            <select data-turno="${f.id}">
-              <option value="Manana" ${f.turno === "Manana" ? "selected" : ""}>Turno Mañana (Limpia)</option>
-              <option value="Tarde" ${f.turno === "Tarde" ? "selected" : ""}>Turno Tarde (Limpia)</option>
-              <option value="Noche" ${f.turno === "Noche" ? "selected" : ""}>Turno Noche (No limpia)</option>
-              <option value="Descanso" ${f.turno === "Descanso" ? "selected" : ""}>Descanso (No limpia)</option>
-            </select>
+            ${esAdmin ? `
+              <select data-turno="${f.id}">
+                <option value="Manana" ${f.turno === "Manana" ? "selected" : ""}>Turno Mañana (Limpia)</option>
+                <option value="Tarde" ${f.turno === "Tarde" ? "selected" : ""}>Turno Tarde (Limpia)</option>
+                <option value="Noche" ${f.turno === "Noche" ? "selected" : ""}>Turno Noche (No limpia)</option>
+                <option value="Descanso" ${f.turno === "Descanso" ? "selected" : ""}>Descanso (No limpia)</option>
+              </select>
+            ` : `
+              <div class="info-fija">
+                <span><strong>${turnoEtiqueta}</strong>${f.participa ? ` · ${f.paqueteTitulo}` : ""}</span>
+                ${f.participa ? `
+                  <span class="candado-tag ${desbloqueada ? "candado-libre" : "candado-bloqueado"}">
+                    ${desbloqueada ? "Desbloqueada" : "Protegida con clave"}
+                  </span>
+                ` : ""}
+              </div>
+            `}
 
             ${f.participa ? `
-              <select data-paquete="${f.id}">
-                ${PAQUETES.map(pq => `<option value="${pq.titulo}" ${f.paqueteTitulo === pq.titulo ? "selected" : ""}>${pq.titulo}</option>`).join("")}
-              </select>
+              ${esAdmin ? `
+                <select data-paquete="${f.id}">
+                  ${PAQUETES.map(pq => `<option value="${pq.titulo}" ${f.paqueteTitulo === pq.titulo ? "selected" : ""}>${pq.titulo}</option>`).join("")}
+                </select>
+              ` : ""}
 
               <div class="status-note">Puntos con foto: ${listos} / ${f.puntos.length}</div>
 
@@ -740,15 +1170,28 @@
                   `;
                 }).join("")}
               </div>
-            ` : `<div class="no-participa-msg">Hoy no le toca limpieza (${f.turno}).</div>`}
+            ` : `<div class="no-participa-msg">Hoy no le toca limpieza (${turnoEtiqueta}).</div>`}
           </div>
         `;
 
         grid.appendChild(card);
       });
 
+      grid.querySelectorAll("[data-clave-ficha]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.claveFicha);
+          if (tarjetasDesbloqueadas[id]) {
+            delete tarjetasDesbloqueadas[id];
+            render();
+          } else {
+            solicitarClavePersona(id, () => {});
+          }
+        });
+      });
+
       grid.querySelectorAll("[data-turno]").forEach(sel => {
         sel.addEventListener("change", e => {
+          if (!esAdmin) return;
           const id = Number(e.target.dataset.turno);
           state.fichas[id].turno = e.target.value;
           actualizarEstadoFicha(state.fichas[id]);
@@ -759,6 +1202,7 @@
 
       grid.querySelectorAll("[data-paquete]").forEach(sel => {
         sel.addEventListener("change", e => {
+          if (!esAdmin) return;
           const id = Number(e.target.dataset.paquete);
           const elegido = PAQUETES.find(pq => pq.titulo === e.target.value) || PAQUETES[0];
           state.fichas[id].paqueteTitulo = elegido.titulo;
@@ -772,20 +1216,22 @@
       grid.querySelectorAll("[data-subir]").forEach(btn => {
         btn.addEventListener("click", () => {
           const [fId, pIdx] = btn.dataset.subir.split("|").map(Number);
-          abrirModalFoto(fId, pIdx);
+          solicitarClavePersona(fId, () => abrirModalFoto(fId, pIdx));
         });
       });
 
       grid.querySelectorAll("[data-quitar]").forEach(btn => {
         btn.addEventListener("click", () => {
           const [fId, pIdx] = btn.dataset.quitar.split("|").map(Number);
-          const punto = state.fichas[fId].puntos[pIdx];
-          if (punto && punto.fotos.length > 0) {
-            punto.fotos.pop();
-            actualizarEstadoFicha(state.fichas[fId]);
-            guardarEstado();
-            render();
-          }
+          solicitarClavePersona(fId, () => {
+            const punto = state.fichas[fId].puntos[pIdx];
+            if (punto && punto.fotos.length > 0) {
+              punto.fotos.pop();
+              actualizarEstadoFicha(state.fichas[fId]);
+              guardarEstado();
+              render();
+            }
+          });
         });
       });
 
@@ -795,12 +1241,7 @@
           const ficha = state.fichas[fId];
           const punto = ficha.puntos[pIdx];
           const foto = punto.fotos[ftIdx];
-          if (foto) {
-            document.getElementById("modalVerFotoTitulo").textContent = `${ficha.nombre} · ${punto.nombre}`;
-            document.getElementById("modalVerFotoMeta").textContent = `Hora: ${foto.hora}${punto.nota ? " · " + punto.nota : ""}`;
-            document.getElementById("imgVerFotoGrande").src = foto.data;
-            document.getElementById("modalVerFoto").classList.add("open");
-          }
+          if (foto) abrirFotoGrande(ficha.nombre, punto.nombre, foto, punto.nota);
         });
       });
     }
@@ -882,11 +1323,8 @@
       document.getElementById("imgVerFotoGrande").src = "";
     });
 
-    document.getElementById("btnSincronizarAhora").addEventListener("click", () => {
-      bajarNube();
-    });
-
     document.getElementById("btnRotarPaquetes").addEventListener("click", () => {
+      if (!esAdmin) return;
       const activos = state.fichas.filter(f => f.participa);
       if (activos.length < 2) return;
       const rotados = activos.map(f => ({
@@ -904,6 +1342,7 @@
     });
 
     document.getElementById("btnReiniciarFotos").addEventListener("click", () => {
+      if (!esAdmin) return;
       state.fichas.forEach(f => {
         f.puntos.forEach(p => {
           p.fotos = [];
@@ -916,11 +1355,18 @@
     });
 
     window.addEventListener("online", () => {
-      bajarNube();
+      sincronizarAutomatico();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        sincronizarAutomatico();
+      }
     });
 
     render();
-    bajarNube();
+    sincronizarAutomatico();
+    setInterval(sincronizarAutomatico, 12000);
   </script>
 </body>
 </html>
