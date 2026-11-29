@@ -441,7 +441,7 @@
 
       <div class="toolbar">
         <button id="btnForzarSyncAdmin" type="button" class="btn-sm">Probar conexión nube</button>
-        <button id="btnRotarPaquetes" type="button" class="secondary">Rotar paquetes entre activos</button>
+        <button id="btnRotarPaquetes" type="button" class="secondary">Rotar turno/isla entre activos</button>
         <button id="btnReiniciarFotos" type="button" class="danger">Limpiar fotos de hoy</button>
       </div>
 
@@ -472,7 +472,7 @@
         <div class="stat"><strong id="cntFuera" style="color:#c4b5fd;">0</strong><span>No les toca hoy</span></div>
       </div>
 
-      <div class="meta-small">Elige archivos/fotos desde tu teléfono (se comprimen solas). Aceitera y Dispensador permiten máximo 3 fotos en su mismo campo.</div>
+      <div class="meta-small">Cada tarjeta muestra su turno e isla configurados (Turno Mañana / Turno Tarde · Isla A / Isla B). Aceitera y Dispensador permiten máximo 3 fotos en el mismo campo.</div>
     </div>
 
     <div id="gridLimpieza" class="grid-tarjetas"></div>
@@ -496,7 +496,7 @@
   <div id="modalAdminPass" class="modal-backdrop">
     <div class="modal-box">
       <h3 style="margin-top:0;">Acceso Administrador</h3>
-      <div class="meta-small">Ingresa la contraseña de administrador para gestionar turnos, paquetes, limpieza y ver el panel de cumplimiento.</div>
+      <div class="meta-small">Ingresa la contraseña de administrador para gestionar turnos, islas, paquetes, limpieza y ver el panel de cumplimiento.</div>
       <div class="campos">
         <input id="inputPassAdmin" type="password" placeholder="Contraseña de administrador..." autocomplete="off" />
         <div id="msgPassAdmin" class="meta-small" style="color:#f472b6;"></div>
@@ -608,7 +608,7 @@
     });
 
     const FIREBASE_DB_URL = "https://farosantader-default-rtdb.firebaseio.com/faro_limpieza_nuevo.json";
-    const STORAGE_KEY = "faro_limpieza_completo_v1";
+    const STORAGE_KEY = "faro_limpieza_islas_v1";
     const IDB_NAME = "FaroLimpiezaDB";
     const IDB_STORE = "estadoStore";
     const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
@@ -621,6 +621,15 @@
       "Xochitl": "1105",
       "Karla": "1106"
     };
+
+    const OPCIONES_TURNO_ISLA = [
+      { value: "Manana_IslaA", label: "Turno Mañana · Isla A", turno: "Manana", isla: "Isla A", participa: true },
+      { value: "Manana_IslaB", label: "Turno Mañana · Isla B", turno: "Manana", isla: "Isla B", participa: true },
+      { value: "Tarde_IslaA", label: "Turno Tarde · Isla A", turno: "Tarde", isla: "Isla A", participa: true },
+      { value: "Tarde_IslaB", label: "Turno Tarde · Isla B", turno: "Tarde", isla: "Isla B", participa: true },
+      { value: "Noche", label: "Turno Noche (No limpia)", turno: "Noche", isla: "Sin isla", participa: false },
+      { value: "Descanso", label: "Descanso (No limpia)", turno: "Descanso", isla: "Sin isla", participa: false }
+    ];
 
     const PAQUETES = [
       {
@@ -655,6 +664,16 @@
         ]
       }
     ];
+
+    function obtenerConfigTurnoIsla(claveTurnoIsla, turnoRespaldo) {
+      const directa = OPCIONES_TURNO_ISLA.find(o => o.value === claveTurnoIsla);
+      if (directa) return directa;
+      if (turnoRespaldo === "Manana") return OPCIONES_TURNO_ISLA[0];
+      if (turnoRespaldo === "Tarde") return OPCIONES_TURNO_ISLA[2];
+      if (turnoRespaldo === "Noche") return OPCIONES_TURNO_ISLA[4];
+      if (turnoRespaldo === "Descanso") return OPCIONES_TURNO_ISLA[5];
+      return OPCIONES_TURNO_ISLA[0];
+    }
 
     function esPuntoConMax3(nombrePunto) {
       const n = String(nombrePunto || "").toLowerCase();
@@ -861,19 +880,21 @@
     }
 
     function crearEstadoInicial() {
+      const inicialesTurnoIsla = ["Manana_IslaA", "Manana_IslaB", "Tarde_IslaA", "Tarde_IslaB", "Noche", "Descanso"];
       return {
         fichas: PERSONAS.map((nombre, idx) => {
-          const turno = idx < 2 ? "Manana" : idx < 4 ? "Tarde" : idx === 4 ? "Noche" : "Descanso";
-          const participa = turno === "Manana" || turno === "Tarde";
+          const cfg = obtenerConfigTurnoIsla(inicialesTurnoIsla[idx]);
           const paq = PAQUETES[idx % PAQUETES.length];
           return {
             id: idx,
             nombre,
-            turno,
-            participa,
+            turnoIsla: cfg.value,
+            turno: cfg.turno,
+            isla: cfg.isla,
+            participa: cfg.participa,
             paqueteTitulo: paq.titulo,
             puntos: crearPuntos(paq),
-            estado: participa ? "rojo" : "descanso"
+            estado: cfg.participa ? "rojo" : "descanso"
           };
         }),
         claves: { ...CLAVES_INICIALES },
@@ -882,7 +903,11 @@
     }
 
     function actualizarEstadoFicha(ficha) {
-      ficha.participa = ficha.turno === "Manana" || ficha.turno === "Tarde";
+      const cfg = obtenerConfigTurnoIsla(ficha.turnoIsla, ficha.turno);
+      ficha.turnoIsla = cfg.value;
+      ficha.turno = cfg.turno;
+      ficha.isla = cfg.isla;
+      ficha.participa = cfg.participa;
       if (!ficha.participa) {
         ficha.estado = "descanso";
         return;
@@ -907,9 +932,7 @@
       const fichas = PERSONAS.map((nombre, idx) => {
         const paqDef = PAQUETES[idx % PAQUETES.length];
         const f = rawFichas.find(x => x && (x.nombre === nombre || Number(x.id) === idx)) || rawFichas[idx] || {};
-        const turno = ["Manana", "Tarde", "Noche", "Descanso"].includes(f.turno)
-          ? f.turno
-          : (idx < 2 ? "Manana" : idx < 4 ? "Tarde" : idx === 4 ? "Noche" : "Descanso");
+        const cfg = obtenerConfigTurnoIsla(f.turnoIsla, f.turno);
         const paqueteTitulo = f.paqueteTitulo || paqDef.titulo;
         const paqMatch = PAQUETES.find(p => p.titulo === paqueteTitulo) || paqDef;
 
@@ -937,8 +960,10 @@
         const fichaNormalizada = {
           id: idx,
           nombre,
-          turno,
-          participa: turno === "Manana" || turno === "Tarde",
+          turnoIsla: cfg.value,
+          turno: cfg.turno,
+          isla: cfg.isla,
+          participa: cfg.participa,
           paqueteTitulo,
           puntos,
           estado: "rojo"
@@ -988,7 +1013,7 @@
         return true;
       } catch (err) {
         pendienteSubir = true;
-        ultimoDetalleNube = `No conectó a Firebase (${err && err.name === "AbortError" ? "tardó en responder" : "sin red o reglas"})`;
+        ultimoDetalleNube = `No conectó a Firebase (${err && err.name === "AbortError" ? "tardó en responder" : "sin red o regla bloqueada"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
         return false;
@@ -1033,7 +1058,7 @@
           await subirNube();
         }
       } catch (err) {
-        ultimoDetalleNube = `No conectó a Firebase (${err && err.name === "AbortError" ? "tardó en responder" : "sin red o reglas"})`;
+        ultimoDetalleNube = `No conectó a Firebase (${err && err.name === "AbortError" ? "tardó en responder" : "sin red o regla bloqueada"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } finally {
@@ -1119,6 +1144,7 @@
       let totalFotosHoy = 0;
 
       state.fichas.forEach(f => {
+        const cfg = obtenerConfigTurnoIsla(f.turnoIsla, f.turno);
         const totalPuntos = f.puntos.length;
         const puntosListos = f.puntos.filter(p => p.fotos.length > 0).length;
         const fotosPersona = f.puntos.reduce((acc, p) => acc + p.fotos.length, 0);
@@ -1142,7 +1168,7 @@
         fila.innerHTML = `
           <div>
             <strong>${f.nombre}</strong>
-            <span class="meta-small" style="margin-left:6px;">(${f.paqueteTitulo})</span>
+            <span class="meta-small" style="margin-left:6px;">(${cfg.label})</span>
           </div>
           <div style="text-align:right;">
             <strong style="color:${estatusColor};">${estatusTexto}</strong>
@@ -1157,7 +1183,7 @@
             cardFoto.className = "evidencia-card";
             cardFoto.innerHTML = `
               <img src="${ft.data}" alt="${f.nombre} - ${pt.nombre}" data-admin-ver="${f.id}|${pIdx}|${ftIdx}" />
-              <div class="evidencia-caption"><strong>${f.nombre}</strong><br/>${formatearNombrePunto(pt.nombre)}<br/>${ft.hora}</div>
+              <div class="evidencia-caption"><strong>${f.nombre}</strong> (${cfg.label})<br/>${formatearNombrePunto(pt.nombre)}<br/>${ft.hora}</div>
             `;
             galeriaAll.appendChild(cardFoto);
           });
@@ -1231,6 +1257,7 @@
       grid.innerHTML = "";
 
       state.fichas.forEach(f => {
+        const cfg = obtenerConfigTurnoIsla(f.turnoIsla, f.turno);
         const card = document.createElement("div");
         const claseEstado = !f.participa ? "estado-descanso" : `estado-${f.estado}`;
         card.className = `ficha ${claseEstado}`;
@@ -1244,11 +1271,6 @@
         const badgeClase = !f.participa ? "badge-descanso" : `badge-${f.estado}`;
         const listos = f.puntos.filter(p => p.fotos.length > 0).length;
         const desbloqueada = tienePermisoTarjeta(f.id);
-
-        const turnoEtiqueta = f.turno === "Manana" ? "Turno Mañana"
-          : f.turno === "Tarde" ? "Turno Tarde"
-          : f.turno === "Noche" ? "Turno Noche (No limpia)"
-          : "Descanso (No limpia)";
 
         card.innerHTML = `
           <div class="ficha-top">
@@ -1265,15 +1287,12 @@
 
           <div class="campos">
             ${esAdmin ? `
-              <select data-turno="${f.id}">
-                <option value="Manana" ${f.turno === "Manana" ? "selected" : ""}>Turno Mañana (Limpia)</option>
-                <option value="Tarde" ${f.turno === "Tarde" ? "selected" : ""}>Turno Tarde (Limpia)</option>
-                <option value="Noche" ${f.turno === "Noche" ? "selected" : ""}>Turno Noche (No limpia)</option>
-                <option value="Descanso" ${f.turno === "Descanso" ? "selected" : ""}>Descanso (No limpia)</option>
+              <select data-turno-isla="${f.id}">
+                ${OPCIONES_TURNO_ISLA.map(op => `<option value="${op.value}" ${cfg.value === op.value ? "selected" : ""}>${op.label}</option>`).join("")}
               </select>
             ` : `
               <div class="info-fija">
-                <span><strong>${turnoEtiqueta}</strong>${f.participa ? ` · ${f.paqueteTitulo}` : ""}</span>
+                <span><strong>${cfg.label}</strong></span>
                 ${f.participa ? `
                   <span class="candado-tag ${desbloqueada ? "candado-libre" : "candado-bloqueado"}">
                     ${desbloqueada ? "Desbloqueada" : "Protegida con clave"}
@@ -1324,7 +1343,7 @@
                   `;
                 }).join("")}
               </div>
-            ` : `<div class="no-participa-msg">Hoy no le toca limpieza (${turnoEtiqueta}).</div>`}
+            ` : `<div class="no-participa-msg">Hoy no le toca limpieza (${cfg.label}).</div>`}
           </div>
         `;
 
@@ -1343,11 +1362,15 @@
         });
       });
 
-      grid.querySelectorAll("[data-turno]").forEach(sel => {
+      grid.querySelectorAll("[data-turno-isla]").forEach(sel => {
         sel.addEventListener("change", e => {
           if (!esAdmin) return;
-          const id = Number(e.target.dataset.turno);
-          state.fichas[id].turno = e.target.value;
+          const id = Number(e.target.dataset.turnoIsla);
+          const cfg = obtenerConfigTurnoIsla(e.target.value);
+          state.fichas[id].turnoIsla = cfg.value;
+          state.fichas[id].turno = cfg.turno;
+          state.fichas[id].isla = cfg.isla;
+          state.fichas[id].participa = cfg.participa;
           actualizarEstadoFicha(state.fichas[id]);
           guardarEstado();
           render();
@@ -1489,11 +1512,13 @@
       const activos = state.fichas.filter(f => f.participa);
       if (activos.length < 2) return;
       const rotados = activos.map(f => ({
+        turnoIsla: f.turnoIsla,
         paqueteTitulo: f.paqueteTitulo,
         puntos: f.puntos
       }));
       rotados.unshift(rotados.pop());
       activos.forEach((f, i) => {
+        f.turnoIsla = rotados[i].turnoIsla;
         f.paqueteTitulo = rotados[i].paqueteTitulo;
         f.puntos = rotados[i].puntos;
         actualizarEstadoFicha(f);
