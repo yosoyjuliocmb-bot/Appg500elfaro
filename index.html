@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0c4a6e" />
+  <title>Limpieza - El Faro de Santander</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #0ea5e9;
+      --green: #16a34a;
+      --green-bg: rgba(22, 163, 74, 0.16);
+      --red: #dc2626;
+      --red-bg: rgba(220, 38, 38, 0.18);
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.16);
+      --off: #64748b;
+      --off-bg: rgba(100, 116, 139, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0c4a6e, #0f172a);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand-title { font-size: 1.12rem; font-weight: 800; margin: 0; }
+    .brand-sub { font-size: 0.8rem; color: #bae6fd; margin-top: 2px; }
+    .estado-guardado {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid #38bdf8;
+      color: #e0f2fe;
+    }
+
+    main { padding: 14px; max-width: 960px; margin: 0 auto; }
+
+    .summary-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    @media (min-width: 560px) {
+      .stats-row { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .stat {
+      background: var(--card-2);
+      border-radius: 10px;
+      padding: 8px 6px;
+      border: 1px solid var(--border);
+    }
+
+    .stat strong { display: block; font-size: 1.08rem; }
+    .stat span { font-size: 0.72rem; color: var(--muted); }
+
+    .toolbar, .ficha-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+    }
+
+    button.btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
+    button.secondary { background: #334155; }
+    button.danger { background: var(--red); }
+    button.success { background: var(--green); }
+    button.ghost { background: #1e293b; border: 1px solid #475569; color: #e2e8f0; }
+
+    .grid-tarjetas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .ficha {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .ficha.estado-verde { border-color: var(--green); background: linear-gradient(180deg, var(--green-bg), var(--card)); }
+    .ficha.estado-rojo { border-color: var(--red); background: linear-gradient(180deg, var(--red-bg), var(--card)); }
+    .ficha.estado-pendiente { border-color: var(--amber); background: linear-gradient(180deg, var(--amber-bg), var(--card)); }
+    .ficha.estado-descanso { border-color: var(--off); background: linear-gradient(180deg, var(--off-bg), var(--card)); opacity: 0.92; }
+
+    .ficha-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-verde { background: var(--green); color: #fff; }
+    .badge-rojo { background: var(--red); color: #fff; }
+    .badge-pendiente { background: var(--amber); color: #fff; }
+    .badge-descanso { background: var(--off); color: #fff; }
+
+    .campos { margin-top: 10px; display: grid; gap: 8px; }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .status-note { font-size: 0.8rem; color: #7dd3fc; margin-top: 6px; font-weight: 700; }
+    .meta-small { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+
+    .puntos-lista { margin-top: 8px; display: grid; gap: 8px; }
+
+    .punto-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .punto-item.listo {
+      border-color: rgba(22, 163, 74, 0.75);
+      background: rgba(22, 163, 74, 0.14);
+    }
+
+    .punto-nombre { font-size: 0.84rem; font-weight: 800; color: #f8fafc; }
+    .punto-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .punto-galeria {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .punto-thumb {
+      width: 58px;
+      height: 58px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+      cursor: pointer;
+    }
+
+    .no-participa-msg {
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px dashed #64748b;
+      color: #cbd5e1;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="brand-title">Control de Limpieza · El Faro de Santander</h1>
+    <div class="brand-sub">Tarjetas por persona · Bocatomas, motobombas, pozos, vaciados, aceitera y dispensador</div>
+    <span id="estadoGuardado" class="estado-guardado">Listo para usar</span>
+  </header>
+
+  <main>
+    <div class="summary-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong>Avance General de Limpieza</strong>
+        <span id="resumenTexto" class="status-note" style="margin:0;">0 / 4 listos</span>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat"><strong id="cntVerde" style="color:#4ade80;">0</strong><span>Completos (Verde)</span></div>
+        <div class="stat"><strong id="cntRojo" style="color:#f87171;">0</strong><span>Sin evidencia (Rojo)</span></div>
+        <div class="stat"><strong id="cntPendiente" style="color:#fbbf24;">0</strong><span>A medias</span></div>
+        <div class="stat"><strong id="cntFuera" style="color:#cbd5e1;">0</strong><span>No les toca hoy</span></div>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnRotarPaquetes" type="button" class="secondary">Rotar paquetes entre activos</button>
+        <button id="btnReiniciarFotos" type="button" class="ghost">Limpiar fotos de hoy</button>
+      </div>
+    </div>
+
+    <div id="gridLimpieza" class="grid-tarjetas"></div>
+  </main>
+
+  <!-- MODAL SUBIR FOTO -->
+  <div id="modalFoto" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="modalFotoTitulo" style="margin-top:0;">Subir evidencia</h3>
+      <div id="modalFotoSub" class="meta-small">Toma una foto o elígela de tu galería y toca "Guardar foto".</div>
+      <div class="campos">
+        <input id="inputFotoArchivo" type="file" accept="image/*" capture="environment" />
+        <img id="previewFotoModal" src="" alt="Vista previa" style="display:none; width:100%; max-height:240px; object-fit:contain; border-radius:10px; border:1px solid var(--border); background:#0b1220;" />
+        <input id="inputNotaPunto" type="text" placeholder="Nota opcional (ej. limpio y sin derrames)..." />
+        <div id="mensajeFotoModal" class="meta-small" style="color:#7dd3fc;"></div>
+      </div>
+      <div class="ficha-actions" style="margin-top:14px;">
+        <button id="btnGuardarFoto" type="button" class="success">Guardar foto</button>
+        <button id="btnCancelarFoto" type="button" class="secondary">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VER FOTO GRANDE -->
+  <div id="modalVerFoto" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="modalVerFotoTitulo" style="margin-top:0;">Evidencia</h3>
+      <div id="modalVerFotoMeta" class="meta-small"></div>
+      <img id="imgVerFotoGrande" src="" alt="Evidencia grande" style="width:100%; max-height:65vh; object-fit:contain; border-radius:12px; border:1px solid var(--border); background:#0b1220; margin-top:10px;" />
+      <div class="ficha-actions" style="margin-top:14px;">
+        <button id="btnCerrarVerFoto" type="button" class="secondary">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "faro_limpieza_directa_v1";
+    const PERSONAS = ["Ana", "Julio", "Alma", "Fátima", "Xochitl", "Karla"];
+
+    const PAQUETES = [
+      {
+        titulo: "Paquete 1 · Isla A Mañana",
+        puntos: [
+          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma descarga",
+          "Motobomba abierta", "Motobomba cerrada", "Pozo 1", "Pozo 2",
+          "Pozo 3", "Cuarto de vaciados / basura", "Aceitera", "Dispensador"
+        ]
+      },
+      {
+        titulo: "Paquete 2 · Isla B Mañana",
+        puntos: [
+          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
+          "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
+          "Pozo 1", "Pozo 2", "Pozo 3", "Aceitera", "Dispensador"
+        ]
+      },
+      {
+        titulo: "Paquete 3 · Isla A Tarde",
+        puntos: [
+          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
+          "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
+          "Cuarto eléctrico / vaciados", "Aceitera", "Dispensador"
+        ]
+      },
+      {
+        titulo: "Paquete 4 · Isla B Tarde",
+        puntos: [
+          "Pozo 1", "Pozo 2", "Pozo 3", "Pozo 4", "Pozo 5",
+          "Cuarto compresora / vaciados", "Aceitera", "Dispensador"
+        ]
+      }
+    ];
+
+    function ahoraHora() {
+      return new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: true });
+    }
+
+    function crearPuntos(paquete) {
+      return paquete.puntos.map(nombre => ({
+        nombre,
+        fotos: [],
+        nota: ""
+      }));
+    }
+
+    function crearEstadoInicial() {
+      return {
+        fichas: PERSONAS.map((nombre, idx) => {
+          const turno = idx < 2 ? "Manana" : idx < 4 ? "Tarde" : idx === 4 ? "Noche" : "Descanso";
+          const participa = turno === "Manana" || turno === "Tarde";
+          const paq = PAQUETES[idx % PAQUETES.length];
+          return {
+            id: idx,
+            nombre,
+            turno,
+            participa,
+            paqueteTitulo: paq.titulo,
+            puntos: crearPuntos(paq),
+            estado: participa ? "rojo" : "descanso"
+          };
+        })
+      };
+    }
+
+    function actualizarEstadoFicha(ficha) {
+      ficha.participa = ficha.turno === "Manana" || ficha.turno === "Tarde";
+      if (!ficha.participa) {
+        ficha.estado = "descanso";
+        return;
+      }
+      const listos = ficha.puntos.filter(p => Array.isArray(p.fotos) && p.fotos.length > 0).length;
+      if (listos === ficha.puntos.length && ficha.puntos.length > 0) {
+        ficha.estado = "verde";
+      } else if (listos > 0) {
+        ficha.estado = "pendiente";
+      } else {
+        ficha.estado = "rojo";
+      }
+    }
+
+    function cargarEstado() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return crearEstadoInicial();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.fichas) || parsed.fichas.length !== PERSONAS.length) {
+          return crearEstadoInicial();
+        }
+        parsed.fichas.forEach((f, idx) => {
+          const paqDef = PAQUETES[idx % PAQUETES.length];
+          f.id = idx;
+          f.nombre = PERSONAS[idx];
+          f.turno = ["Manana", "Tarde", "Noche", "Descanso"].includes(f.turno) ? f.turno : "Manana";
+          f.paqueteTitulo = f.paqueteTitulo || paqDef.titulo;
+          if (!Array.isArray(f.puntos) || f.puntos.length === 0) {
+            f.puntos = crearPuntos(paqDef);
+          }
+          f.puntos.forEach(p => {
+            if (!Array.isArray(p.fotos)) p.fotos = [];
+          });
+          actualizarEstadoFicha(f);
+        });
+        return parsed;
+      } catch {
+        return crearEstadoInicial();
+      }
+    }
+
+    let state = cargarEstado();
+
+    function guardarEstado() {
+      const pill = document.getElementById("estadoGuardado");
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        pill.textContent = "Guardado en el teléfono · " + ahoraHora();
+      } catch {
+        pill.textContent = "Guardado en sesión (espacio lleno en fotos)";
+      }
+    }
+
+    function comprimirFoto(dataUrl, maxAncho = 520, calidad = 0.55) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width || 300;
+          let h = img.height || 300;
+          if (w > maxAncho) {
+            h = Math.max(1, Math.round((h * maxAncho) / w));
+            w = maxAncho;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", calidad));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function render() {
+      let activos = 0, verde = 0, rojo = 0, pendiente = 0, fuera = 0;
+
+      state.fichas.forEach(f => {
+        actualizarEstadoFicha(f);
+        if (!f.participa) {
+          fuera++;
+        } else {
+          activos++;
+          if (f.estado === "verde") verde++;
+          else if (f.estado === "pendiente") pendiente++;
+          else rojo++;
+        }
+      });
+
+      document.getElementById("resumenTexto").textContent = `${verde} / ${activos} completos`;
+      document.getElementById("cntVerde").textContent = verde;
+      document.getElementById("cntRojo").textContent = rojo;
+      document.getElementById("cntPendiente").textContent = pendiente;
+      document.getElementById("cntFuera").textContent = fuera;
+
+      const grid = document.getElementById("gridLimpieza");
+      grid.innerHTML = "";
+
+      state.fichas.forEach(f => {
+        const card = document.createElement("div");
+        const claseEstado = !f.participa ? "estado-descanso" : `estado-${f.estado}`;
+        card.className = `ficha ${claseEstado}`;
+
+        const badgeTexto = !f.participa
+          ? (f.turno === "Noche" ? "NOCHE (NO LIMPIA)" : "DESCANSO")
+          : f.estado === "verde" ? "COMPLETO"
+          : f.estado === "pendiente" ? "EN PROCESO"
+          : "PENDIENTE";
+
+        const badgeClase = !f.participa ? "badge-descanso" : `badge-${f.estado}`;
+        const listos = f.puntos.filter(p => p.fotos.length > 0).length;
+
+        card.innerHTML = `
+          <div class="ficha-top">
+            <strong style="font-size:1.06rem;">${f.nombre}</strong>
+            <span class="badge ${badgeClase}">${badgeTexto}</span>
+          </div>
+
+          <div class="campos">
+            <select data-turno="${f.id}">
+              <option value="Manana" ${f.turno === "Manana" ? "selected" : ""}>Turno Mañana (Limpia)</option>
+              <option value="Tarde" ${f.turno === "Tarde" ? "selected" : ""}>Turno Tarde (Limpia)</option>
+              <option value="Noche" ${f.turno === "Noche" ? "selected" : ""}>Turno Noche (No limpia)</option>
+              <option value="Descanso" ${f.turno === "Descanso" ? "selected" : ""}>Descanso (No limpia)</option>
+            </select>
+
+            ${f.participa ? `
+              <select data-paquete="${f.id}">
+                ${PAQUETES.map(pq => `<option value="${pq.titulo}" ${f.paqueteTitulo === pq.titulo ? "selected" : ""}>${pq.titulo}</option>`).join("")}
+              </select>
+
+              <div class="status-note">Puntos con foto: ${listos} / ${f.puntos.length}</div>
+
+              <div class="puntos-lista">
+                ${f.puntos.map((pt, pIdx) => {
+                  const ok = pt.fotos.length > 0;
+                  return `
+                    <div class="punto-item ${ok ? "listo" : ""}">
+                      <div style="flex:1;">
+                        <div class="punto-nombre">${pt.nombre}</div>
+                        <div class="punto-sub">
+                          ${ok ? `${pt.fotos.length} foto(s) · ${pt.fotos[pt.fotos.length - 1].hora}` : "Sin foto todavía"}
+                          ${pt.nota ? ` · "${pt.nota}"` : ""}
+                        </div>
+                        ${ok ? `
+                          <div class="punto-galeria">
+                            ${pt.fotos.map((ft, ftIdx) => `
+                              <img src="${ft.data}" alt="${pt.nombre}" class="punto-thumb" data-ver="${f.id}|${pIdx}|${ftIdx}" />
+                            `).join("")}
+                            <button type="button" class="btn-sm ghost" data-quitar="${f.id}|${pIdx}">Quitar</button>
+                          </div>
+                        ` : ""}
+                      </div>
+                      <button type="button" class="btn-sm ${ok ? "secondary" : "success"}" data-subir="${f.id}|${pIdx}">
+                        ${ok ? "+ Foto" : "Subir foto"}
+                      </button>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `<div class="no-participa-msg">Hoy no le toca limpieza (${f.turno}).</div>`}
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll("[data-turno]").forEach(sel => {
+        sel.addEventListener("change", e => {
+          const id = Number(e.target.dataset.turno);
+          state.fichas[id].turno = e.target.value;
+          actualizarEstadoFicha(state.fichas[id]);
+          guardarEstado();
+          render();
+        });
+      });
+
+      grid.querySelectorAll("[data-paquete]").forEach(sel => {
+        sel.addEventListener("change", e => {
+          const id = Number(e.target.dataset.paquete);
+          const elegido = PAQUETES.find(pq => pq.titulo === e.target.value) || PAQUETES[0];
+          state.fichas[id].paqueteTitulo = elegido.titulo;
+          state.fichas[id].puntos = crearPuntos(elegido);
+          actualizarEstadoFicha(state.fichas[id]);
+          guardarEstado();
+          render();
+        });
+      });
+
+      grid.querySelectorAll("[data-subir]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [fId, pIdx] = btn.dataset.subir.split("|").map(Number);
+          abrirModalFoto(fId, pIdx);
+        });
+      });
+
+      grid.querySelectorAll("[data-quitar]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [fId, pIdx] = btn.dataset.quitar.split("|").map(Number);
+          const punto = state.fichas[fId].puntos[pIdx];
+          if (punto && punto.fotos.length > 0) {
+            punto.fotos.pop();
+            actualizarEstadoFicha(state.fichas[fId]);
+            guardarEstado();
+            render();
+          }
+        });
+      });
+
+      grid.querySelectorAll("[data-ver]").forEach(img => {
+        img.addEventListener("click", () => {
+          const [fId, pIdx, ftIdx] = img.dataset.ver.split("|").map(Number);
+          const ficha = state.fichas[fId];
+          const punto = ficha.puntos[pIdx];
+          const foto = punto.fotos[ftIdx];
+          if (foto) {
+            document.getElementById("modalVerFotoTitulo").textContent = `${ficha.nombre} · ${punto.nombre}`;
+            document.getElementById("modalVerFotoMeta").textContent = `Hora: ${foto.hora}${punto.nota ? " · " + punto.nota : ""}`;
+            document.getElementById("imgVerFotoGrande").src = foto.data;
+            document.getElementById("modalVerFoto").classList.add("open");
+          }
+        });
+      });
+    }
+
+    let objetivoFoto = null;
+    let fotoListaData = "";
+
+    function abrirModalFoto(fichaId, puntoId) {
+      objetivoFoto = { fichaId, puntoId };
+      fotoListaData = "";
+      const ficha = state.fichas[fichaId];
+      const punto = ficha.puntos[puntoId];
+
+      document.getElementById("modalFotoTitulo").textContent = `${ficha.nombre} — ${punto.nombre}`;
+      document.getElementById("inputFotoArchivo").value = "";
+      document.getElementById("inputNotaPunto").value = punto.nota || "";
+      document.getElementById("mensajeFotoModal").textContent = "";
+      const prev = document.getElementById("previewFotoModal");
+      prev.src = "";
+      prev.style.display = "none";
+      document.getElementById("modalFoto").classList.add("open");
+    }
+
+    document.getElementById("inputFotoArchivo").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      const msg = document.getElementById("mensajeFotoModal");
+      if (!file) return;
+      msg.textContent = "Cargando foto...";
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const comprimida = await comprimirFoto(ev.target.result || "");
+        fotoListaData = comprimida;
+        const prev = document.getElementById("previewFotoModal");
+        prev.src = fotoListaData;
+        prev.style.display = "block";
+        msg.textContent = "Foto lista. Toca 'Guardar foto'.";
+      };
+      reader.onerror = () => {
+        msg.textContent = "No se pudo leer la foto, intenta de nuevo.";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnCancelarFoto").addEventListener("click", () => {
+      document.getElementById("modalFoto").classList.remove("open");
+      objetivoFoto = null;
+      fotoListaData = "";
+    });
+
+    document.getElementById("btnGuardarFoto").addEventListener("click", () => {
+      if (!objetivoFoto) return;
+      const msg = document.getElementById("mensajeFotoModal");
+      if (!fotoListaData) {
+        msg.textContent = "Primero toma o elige una foto.";
+        return;
+      }
+
+      const ficha = state.fichas[objetivoFoto.fichaId];
+      const punto = ficha.puntos[objetivoFoto.puntoId];
+      const nota = document.getElementById("inputNotaPunto").value.trim();
+
+      punto.fotos.push({
+        data: fotoListaData,
+        hora: ahoraHora()
+      });
+      if (nota) punto.nota = nota;
+
+      actualizarEstadoFicha(ficha);
+      guardarEstado();
+
+      document.getElementById("modalFoto").classList.remove("open");
+      objetivoFoto = null;
+      fotoListaData = "";
+      render();
+    });
+
+    document.getElementById("btnCerrarVerFoto").addEventListener("click", () => {
+      document.getElementById("modalVerFoto").classList.remove("open");
+      document.getElementById("imgVerFotoGrande").src = "";
+    });
+
+    document.getElementById("btnRotarPaquetes").addEventListener("click", () => {
+      const activos = state.fichas.filter(f => f.participa);
+      if (activos.length < 2) return;
+      const rotados = activos.map(f => ({
+        paqueteTitulo: f.paqueteTitulo,
+        puntos: f.puntos
+      }));
+      rotados.unshift(rotados.pop());
+      activos.forEach((f, i) => {
+        f.paqueteTitulo = rotados[i].paqueteTitulo;
+        f.puntos = rotados[i].puntos;
+        actualizarEstadoFicha(f);
+      });
+      guardarEstado();
+      render();
+    });
+
+    document.getElementById("btnReiniciarFotos").addEventListener("click", () => {
+      state.fichas.forEach(f => {
+        f.puntos.forEach(p => {
+          p.fotos = [];
+          p.nota = "";
+        });
+        actualizarEstadoFicha(f);
+      });
+      guardarEstado();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
