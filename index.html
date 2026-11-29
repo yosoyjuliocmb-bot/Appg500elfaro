@@ -343,7 +343,7 @@
 
     .claves-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 8px;
       margin-top: 10px;
     }
@@ -354,6 +354,13 @@
       border-radius: 10px;
       padding: 8px 10px;
       font-size: 0.78rem;
+      display: grid;
+      gap: 6px;
+    }
+
+    .clave-item input {
+      padding: 6px 8px;
+      font-size: 0.8rem;
     }
 
     .evidencias-admin-grid {
@@ -436,8 +443,12 @@
         <button id="btnReiniciarFotos" type="button" class="danger">Limpiar fotos de hoy</button>
       </div>
 
-      <div class="status-note" style="margin-top:12px;">Claves asignadas por compañero</div>
+      <div class="status-note" style="margin-top:12px;">Editar claves por compañero</div>
       <div id="clavesEquipo" class="claves-grid"></div>
+      <div class="toolbar">
+        <button id="btnGuardarClaves" type="button" class="success">Guardar claves</button>
+        <span id="msgClavesGuardadas" class="meta-small" style="color:#86efac; align-self:center; margin:0;"></span>
+      </div>
 
       <div class="status-note" style="margin-top:14px;">Quién sí cumplió hoy</div>
       <div id="cumplimientoEquipo" class="cumplimiento-lista"></div>
@@ -602,7 +613,7 @@
     const STORAGE_KEY = "faro_limpieza_nuevo_v1";
     const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
     const PERSONAS = ["Ana", "Julio", "Alma", "Fátima", "Xochitl", "Karla"];
-    const CLAVES_PERSONAS = {
+    const CLAVES_INICIALES = {
       "Ana": "1101",
       "Julio": "1102",
       "Alma": "1103",
@@ -651,6 +662,18 @@
     let toquesSecretos = 0;
     let timerToques = null;
 
+    function normalizarClaves(rawClaves) {
+      const limbias = { ...CLAVES_INICIALES };
+      if (rawClaves && typeof rawClaves === "object") {
+        PERSONAS.forEach(p => {
+          if (typeof rawClaves[p] === "string" && rawClaves[p].trim().length > 0) {
+            limbias[p] = rawClaves[p].trim();
+          }
+        });
+      }
+      return limbias;
+    }
+
     function tienePermisoTarjeta(fichaId) {
       if (esAdmin) return true;
       return Boolean(tarjetasDesbloqueadas[fichaId]);
@@ -680,7 +703,8 @@
       if (!accionPendientePersona) return;
       const { fichaId, callbackExito } = accionPendientePersona;
       const ficha = state.fichas[fichaId];
-      const claveEsperada = (CLAVES_PERSONAS[ficha.nombre] || "").trim().toLowerCase();
+      const clavesActuales = normalizarClaves(state.claves);
+      const claveEsperada = (clavesActuales[ficha.nombre] || "").trim().toLowerCase();
       const ingresada = (document.getElementById("inputPassPersona").value || "").trim().toLowerCase();
 
       if (ingresada && (ingresada === claveEsperada || CLAVES_ADMIN.includes(ingresada))) {
@@ -780,6 +804,7 @@
             estado: participa ? "rojo" : "descanso"
           };
         }),
+        claves: { ...CLAVES_INICIALES },
         updatedAt: Date.now()
       };
     }
@@ -846,6 +871,7 @@
 
       return {
         fichas,
+        claves: normalizarClaves(rawObj.claves),
         updatedAt: Number(rawObj.updatedAt || Date.now())
       };
     }
@@ -985,10 +1011,15 @@
       listaComp.innerHTML = "";
       galeriaAll.innerHTML = "";
 
+      const clavesActuales = normalizarClaves(state.claves);
+
       PERSONAS.forEach(persona => {
         const divClave = document.createElement("div");
         divClave.className = "clave-item";
-        divClave.innerHTML = `<strong>${persona}:</strong> <span style="color:#86efac;">${CLAVES_PERSONAS[persona] || "—"}</span>`;
+        divClave.innerHTML = `
+          <strong>${persona}</strong>
+          <input type="text" data-input-clave="${persona}" value="${clavesActuales[persona] || ""}" placeholder="Clave..." />
+        `;
         clavesBox.appendChild(divClave);
       });
 
@@ -1054,6 +1085,24 @@
         });
       });
     }
+
+    document.getElementById("btnGuardarClaves").addEventListener("click", () => {
+      if (!esAdmin) return;
+      const nuevas = { ...normalizarClaves(state.claves) };
+      document.querySelectorAll("[data-input-clave]").forEach(inp => {
+        const persona = inp.dataset.inputClave;
+        const val = (inp.value || "").trim();
+        if (val) {
+          nuevas[persona] = val;
+        }
+      });
+      state.claves = nuevas;
+      tarjetasDesbloqueadas = {};
+      guardarEstado();
+      render();
+      const msg = document.getElementById("msgClavesGuardadas");
+      if (msg) msg.textContent = "Claves actualizadas y enviadas a la nube.";
+    });
 
     function render() {
       state = normalizarEstado(state);
