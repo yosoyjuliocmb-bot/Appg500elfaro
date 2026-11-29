@@ -422,7 +422,7 @@
 <body>
   <header>
     <h1 id="tituloSecretoAdmin" class="brand-title" title="Toca 7 veces para modo administrador">Clave 0307-17 A&amp;C-el faro de Santander</h1>
-    <div class="brand-sub">Estación G500 · 6 cajeros · Limpieza, Pase de Lista y Ventas de Aceites</div>
+    <div class="brand-sub">Estación G500 · 6 cajeros · Dispensador y Aceiteras</div>
     <div class="header-badges">
       <span id="estadoGuardado" class="estado-guardado">Conectando nube...</span>
       <span id="pillAdminActivo" class="admin-pill">Modo Administrador Activo</span>
@@ -472,7 +472,7 @@
         <div class="stat"><strong id="cntFuera" style="color:#c4b5fd;">0</strong><span>No les toca hoy</span></div>
       </div>
 
-      <div class="meta-small">Cada compañero tiene su clave para subir o quitar sus propias fotos y nadie puede alterar las de los demás. Todos pueden ver el avance y las evidencias.</div>
+      <div class="meta-small">Solo puntos de Dispensador y Aceitera (máx. 3 por tarjeta). Cada compañero tiene su clave para sus fotos y todos pueden ver el avance.</div>
     </div>
 
     <div id="gridLimpieza" class="grid-tarjetas"></div>
@@ -551,7 +551,7 @@
           id: location.href,
           name: "Clave 0307-17 A&C-el faro de Santander",
           short_name: "Clave 0307-17 A&C",
-          description: "Estación G500 · 6 cajeros · Limpieza, Pase de Lista y Ventas de Aceites",
+          description: "Estación G500 · 6 cajeros · Dispensador y Aceiteras",
           start_url: location.href,
           scope: "./",
           display: "standalone",
@@ -608,7 +608,9 @@
     });
 
     const FIREBASE_DB_URL = "https://farosantader-default-rtdb.firebaseio.com/faro_limpieza_nuevo.json";
-    const STORAGE_KEY = "faro_limpieza_nuevo_v1";
+    const STORAGE_KEY = "faro_limpieza_disp_aceitera_v1";
+    const IDB_NAME = "FaroLimpiezaDB";
+    const IDB_STORE = "estadoStore";
     const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
     const PERSONAS = ["Ana", "Julio", "Alma", "Fátima", "Xochitl", "Karla"];
     const CLAVES_INICIALES = {
@@ -620,39 +622,78 @@
       "Karla": "1106"
     };
 
+    // Máximo 3 puntos por tarjeta: solo Dispensador y Aceitera(s)
     const PAQUETES = [
       {
-        titulo: "Paquete 1 · Isla A Mañana",
-        puntos: [
-          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma descarga",
-          "Motobomba abierta", "Motobomba cerrada", "Pozo 1", "Pozo 2",
-          "Pozo 3", "Cuarto de vaciados / basura", "Aceitera", "Dispensador"
-        ]
+        titulo: "Paquete 1 · Dispensador y Aceitera",
+        puntos: ["Dispensador", "Aceitera 1", "Aceitera 2"]
       },
       {
-        titulo: "Paquete 2 · Isla B Mañana",
-        puntos: [
-          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
-          "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
-          "Pozo 1", "Pozo 2", "Pozo 3", "Aceitera", "Dispensador"
-        ]
+        titulo: "Paquete 2 · Dispensador y Aceitera",
+        puntos: ["Dispensador", "Aceitera 1", "Aceitera 2"]
       },
       {
-        titulo: "Paquete 3 · Isla A Tarde",
-        puntos: [
-          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
-          "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
-          "Cuarto eléctrico / vaciados", "Aceitera", "Dispensador"
-        ]
+        titulo: "Paquete 3 · Dispensador y Aceitera",
+        puntos: ["Dispensador", "Aceitera 1", "Aceitera 2"]
       },
       {
-        titulo: "Paquete 4 · Isla B Tarde",
-        puntos: [
-          "Pozo 1", "Pozo 2", "Pozo 3", "Pozo 4", "Pozo 5",
-          "Cuarto compresora / vaciados", "Aceitera", "Dispensador"
-        ]
+        titulo: "Paquete 4 · Dispensador y Aceitera",
+        puntos: ["Dispensador", "Aceitera 1", "Aceitera 2"]
       }
     ];
+
+    function abrirIDB() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("IndexedDB no disponible"));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("Error abriendo IndexedDB"));
+      });
+    }
+
+    async function guardarEnIDB(obj) {
+      try {
+        const db = await abrirIDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          const store = tx.objectStore(IDB_STORE);
+          store.put(obj, STORAGE_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+      } catch {}
+    }
+
+    async function leerDesdeIDB() {
+      try {
+        const db = await abrirIDB();
+        const val = await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        if (val && typeof val === "object") return val;
+      } catch {}
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return null;
+    }
 
     let esAdmin = false;
     let tarjetasDesbloqueadas = {};
@@ -785,7 +826,7 @@
     }
 
     function crearPuntos(paquete) {
-      return paquete.puntos.map(nombre => ({
+      return paquete.puntos.slice(0, 3).map(nombre => ({
         nombre,
         fotos: [],
         nota: ""
@@ -839,25 +880,28 @@
       const fichas = PERSONAS.map((nombre, idx) => {
         const paqDef = PAQUETES[idx % PAQUETES.length];
         const f = rawFichas.find(x => x && (x.nombre === nombre || Number(x.id) === idx)) || rawFichas[idx] || {};
-        const turno = ["Manana", "Tarde", "Noche", "Descanso"].includes(f.turno) ? f.turno : (idx < 2 ? "Manana" : idx < 4 ? "Tarde" : idx === 4 ? "Noche" : "Descanso");
-        const paqueteTitulo = f.paqueteTitulo || paqDef.titulo;
-        const paqMatch = PAQUETES.find(p => p.titulo === paqueteTitulo) || paqDef;
+        const turno = ["Manana", "Tarde", "Noche", "Descanso"].includes(f.turno)
+          ? f.turno
+          : (idx < 2 ? "Manana" : idx < 4 ? "Tarde" : idx === 4 ? "Noche" : "Descanso");
+        const paqueteTitulo = paqDef.titulo;
 
         let puntos = [];
         if (Array.isArray(f.puntos) && f.puntos.length > 0) {
-          puntos = f.puntos.map((p, pIdx) => {
-            if (typeof p === "string") return { nombre: p, fotos: [], nota: "" };
+          puntos = f.puntos.slice(0, 3).map((p, pIdx) => {
+            if (typeof p === "string") return { nombre: paqDef.puntos[pIdx] || p, fotos: [], nota: "" };
             const fotos = Array.isArray(p && p.fotos)
               ? p.fotos.filter(ft => ft && typeof ft.data === "string" && ft.data.length > 0)
               : [];
             return {
-              nombre: (p && p.nombre) || paqMatch.puntos[pIdx] || `Punto ${pIdx + 1}`,
+              nombre: paqDef.puntos[pIdx] || (p && p.nombre) || `Punto ${pIdx + 1}`,
               fotos,
               nota: (p && p.nota) || ""
             };
           });
-        } else {
-          puntos = crearPuntos(paqMatch);
+        }
+        while (puntos.length < 3) {
+          const pIdx = puntos.length;
+          puntos.push({ nombre: paqDef.puntos[pIdx], fotos: [], nota: "" });
         }
 
         const fichaNormalizada = {
@@ -880,17 +924,7 @@
       };
     }
 
-    function cargarEstadoLocal() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return crearEstadoInicial();
-        return normalizarEstado(JSON.parse(raw));
-      } catch {
-        return crearEstadoInicial();
-      }
-    }
-
-    let state = cargarEstadoLocal();
+    let state = crearEstadoInicial();
     let syncActiva = false;
     let pendienteSubir = false;
 
@@ -911,20 +945,20 @@
         }, 9000);
         if (!res.ok) {
           const txt = await res.text().catch(() => "");
-          ultimoDetalleNube = `Error ${res.status} al guardar (${txt.slice(0, 80) || "revisa reglas de Firebase"})`;
+          ultimoDetalleNube = `Bloqueado/Error ${res.status} al subir (${txt.slice(0, 90) || "revisa Reglas en Firebase"})`;
           actualizarTextoDiagnostico();
           pendienteSubir = true;
           pill.textContent = "Guardado en teléfono · " + ahoraHora();
           return false;
         }
         pendienteSubir = false;
-        ultimoDetalleNube = `Conectado y guardado en Firebase (${ahoraHora()})`;
+        ultimoDetalleNube = `Conectado y sincronizado en Firebase (${ahoraHora()})`;
         actualizarTextoDiagnostico();
-        pill.textContent = "Sincronizado en nube · " + ahoraHora();
+        pill.textContent = "Nube sincronizada · " + ahoraHora();
         return true;
       } catch (err) {
         pendienteSubir = true;
-        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o reglas"})`;
+        ultimoDetalleNube = `No conectó a Firebase (${err && err.name === "AbortError" ? "tardó en responder" : "sin red o regla bloqueada"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
         return false;
@@ -942,7 +976,7 @@
         const res = await fetchConTimeout(FIREBASE_DB_URL, {}, 9000);
         if (!res.ok) {
           const txt = await res.text().catch(() => "");
-          ultimoDetalleNube = `Error ${res.status} al leer (${txt.slice(0, 80) || "revisa reglas de Firebase"})`;
+          ultimoDetalleNube = `Bloqueado/Error ${res.status} al leer (${txt.slice(0, 90) || "revisa Reglas en Firebase"})`;
           actualizarTextoDiagnostico();
           pill.textContent = "Guardado en teléfono · " + ahoraHora();
           return;
@@ -953,23 +987,23 @@
           const localTs = Number(state.updatedAt || 0);
           if (remoteTs > localTs) {
             state = normalizarEstado(remote);
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+            await guardarEnIDB(state);
             render();
-            ultimoDetalleNube = `Datos actualizados desde Firebase (${ahoraHora()})`;
+            ultimoDetalleNube = `Actualizado desde Firebase (${ahoraHora()})`;
             actualizarTextoDiagnostico();
-            pill.textContent = "Sincronizado en nube · " + ahoraHora();
+            pill.textContent = "Nube sincronizada · " + ahoraHora();
           } else if (localTs > remoteTs || pendienteSubir) {
             await subirNube();
           } else {
             ultimoDetalleNube = `Conectado y al día con Firebase (${ahoraHora()})`;
             actualizarTextoDiagnostico();
-            pill.textContent = "Sincronizado en nube · " + ahoraHora();
+            pill.textContent = "Nube sincronizada · " + ahoraHora();
           }
         } else {
           await subirNube();
         }
       } catch (err) {
-        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o reglas"})`;
+        ultimoDetalleNube = `No conectó a Firebase (${err && err.name === "AbortError" ? "tardó en responder" : "sin red o regla bloqueada"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } finally {
@@ -981,16 +1015,12 @@
       state.updatedAt = Date.now();
       pendienteSubir = true;
       const pill = document.getElementById("estadoGuardado");
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        pill.textContent = "Guardado en teléfono · " + ahoraHora();
-      } catch {
-        pill.textContent = "Guardado en pantalla · " + ahoraHora();
-      }
+      pill.textContent = "Guardado en teléfono · " + ahoraHora();
+      guardarEnIDB(state).catch(() => {});
       subirNube().catch(() => {});
     }
 
-    function comprimirFoto(dataUrl, maxAncho = 520, calidad = 0.55) {
+    function comprimirFoto(dataUrl, maxAncho = 440, calidad = 0.48) {
       return new Promise(resolve => {
         const img = new Image();
         img.onload = () => {
@@ -1217,12 +1247,6 @@
             `}
 
             ${f.participa ? `
-              ${esAdmin ? `
-                <select data-paquete="${f.id}">
-                  ${PAQUETES.map(pq => `<option value="${pq.titulo}" ${f.paqueteTitulo === pq.titulo ? "selected" : ""}>${pq.titulo}</option>`).join("")}
-                </select>
-              ` : ""}
-
               <div class="status-note">Puntos con foto: ${listos} / ${f.puntos.length}</div>
 
               <div class="puntos-lista">
@@ -1276,19 +1300,6 @@
           if (!esAdmin) return;
           const id = Number(e.target.dataset.turno);
           state.fichas[id].turno = e.target.value;
-          actualizarEstadoFicha(state.fichas[id]);
-          guardarEstado();
-          render();
-        });
-      });
-
-      grid.querySelectorAll("[data-paquete]").forEach(sel => {
-        sel.addEventListener("change", e => {
-          if (!esAdmin) return;
-          const id = Number(e.target.dataset.paquete);
-          const elegido = PAQUETES.find(pq => pq.titulo === e.target.value) || PAQUETES[0];
-          state.fichas[id].paqueteTitulo = elegido.titulo;
-          state.fichas[id].puntos = crearPuntos(elegido);
           actualizarEstadoFicha(state.fichas[id]);
           guardarEstado();
           render();
@@ -1446,9 +1457,15 @@
       }
     });
 
-    render();
-    sincronizarAutomatico();
-    setInterval(sincronizarAutomatico, 6000);
+    (async function arrancar() {
+      const guardadoLocal = await leerDesdeIDB();
+      if (guardadoLocal) {
+        state = normalizarEstado(guardadoLocal);
+      }
+      render();
+      await sincronizarAutomatico();
+      setInterval(sincronizarAutomatico, 6000);
+    })();
   </script>
 </body>
 </html>
