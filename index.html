@@ -424,14 +424,13 @@
     <h1 id="tituloSecretoAdmin" class="brand-title" title="Toca 7 veces para modo administrador">Clave 0307-17 A&amp;C-el faro de Santander</h1>
     <div class="brand-sub">Estación G500 · 6 cajeros · Limpieza, Pase de Lista y Ventas de Aceites</div>
     <div class="header-badges">
-      <span id="estadoGuardado" class="estado-guardado">Listo en teléfono</span>
+      <span id="estadoGuardado" class="estado-guardado">Conectando nube...</span>
       <span id="pillAdminActivo" class="admin-pill">Modo Administrador Activo</span>
       <button id="btnInstalarApp" type="button" class="install-btn">Instalar App</button>
     </div>
   </header>
 
   <main>
-    <!-- PANEL EXCLUSIVO DE ADMINISTRADOR -->
     <section id="panelAdmin" class="admin-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <strong style="color:#86efac; font-size:0.98rem;">Panel de Control y Cumplimiento (Administrador)</strong>
@@ -479,7 +478,6 @@
     <div id="gridLimpieza" class="grid-tarjetas"></div>
   </main>
 
-  <!-- MODAL CONTRASEÑA DE COMPAÑERO -->
   <div id="modalPersonaPass" class="modal-backdrop">
     <div class="modal-box">
       <h3 id="modalPersonaTitulo" style="margin-top:0;">Clave de tarjeta</h3>
@@ -495,7 +493,6 @@
     </div>
   </div>
 
-  <!-- MODAL CONTRASEÑA ADMINISTRADOR -->
   <div id="modalAdminPass" class="modal-backdrop">
     <div class="modal-box">
       <h3 style="margin-top:0;">Acceso Administrador</h3>
@@ -511,7 +508,6 @@
     </div>
   </div>
 
-  <!-- MODAL SUBIR FOTO -->
   <div id="modalFoto" class="modal-backdrop">
     <div class="modal-box">
       <h3 id="modalFotoTitulo" style="margin-top:0;">Subir evidencia</h3>
@@ -529,7 +525,6 @@
     </div>
   </div>
 
-  <!-- MODAL VER FOTO GRANDE -->
   <div id="modalVerFoto" class="modal-backdrop">
     <div class="modal-box">
       <h3 id="modalVerFotoTitulo" style="margin-top:0;">Evidencia</h3>
@@ -929,7 +924,7 @@
         return true;
       } catch (err) {
         pendienteSubir = true;
-        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o bloqueo"})`;
+        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o reglas"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
         return false;
@@ -974,7 +969,7 @@
           await subirNube();
         }
       } catch (err) {
-        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o bloqueo"})`;
+        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o reglas"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } finally {
@@ -1453,7 +1448,7 @@
 
     render();
     sincronizarAutomatico();
-    setInterval(sincronizarAutomatico, 12000);
+    setInterval(sincronizarAutomatico, 6000);
   </script>
 </body>
 </html>
