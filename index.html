@@ -424,7 +424,7 @@
     <h1 id="tituloSecretoAdmin" class="brand-title" title="Toca 7 veces para modo administrador">Clave 0307-17 A&amp;C-el faro de Santander</h1>
     <div class="brand-sub">Estación G500 · 6 cajeros · Limpieza, Pase de Lista y Ventas de Aceites</div>
     <div class="header-badges">
-      <span id="estadoGuardado" class="estado-guardado">Auto-nube conectando...</span>
+      <span id="estadoGuardado" class="estado-guardado">Listo en teléfono</span>
       <span id="pillAdminActivo" class="admin-pill">Modo Administrador Activo</span>
       <button id="btnInstalarApp" type="button" class="install-btn">Instalar App</button>
     </div>
@@ -438,7 +438,10 @@
         <button id="btnSalirAdmin" type="button" class="btn-sm secondary">Salir de admin</button>
       </div>
 
+      <div id="diagnosticoNubeAdmin" class="meta-small" style="color:#7dd3fc;">Estado nube: revisando...</div>
+
       <div class="toolbar">
+        <button id="btnForzarSyncAdmin" type="button" class="btn-sm">Probar conexión nube</button>
         <button id="btnRotarPaquetes" type="button" class="secondary">Rotar paquetes entre activos</button>
         <button id="btnReiniciarFotos" type="button" class="danger">Limpiar fotos de hoy</button>
       </div>
@@ -661,6 +664,12 @@
     let accionPendientePersona = null;
     let toquesSecretos = 0;
     let timerToques = null;
+    let ultimoDetalleNube = "Sin verificar aún";
+
+    function actualizarTextoDiagnostico() {
+      const el = document.getElementById("diagnosticoNubeAdmin");
+      if (el) el.textContent = "Estado nube: " + ultimoDetalleNube;
+    }
 
     function normalizarClaves(rawClaves) {
       const limbias = { ...CLAVES_INICIALES };
@@ -890,43 +899,59 @@
     let syncActiva = false;
     let pendienteSubir = false;
 
-    function fetchConTimeout(url, options = {}, ms = 7000) {
+    function fetchConTimeout(url, options = {}, ms = 9000) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), ms);
       return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(t));
     }
 
     async function subirNube() {
-      if (!FIREBASE_DB_URL || navigator.onLine === false) {
-        pendienteSubir = true;
-        return;
-      }
+      if (!FIREBASE_DB_URL) return false;
       const pill = document.getElementById("estadoGuardado");
       try {
         const res = await fetchConTimeout(FIREBASE_DB_URL, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(state)
-        }, 7000);
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        }, 9000);
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          ultimoDetalleNube = `Error ${res.status} al guardar (${txt.slice(0, 80) || "revisa reglas de Firebase"})`;
+          actualizarTextoDiagnostico();
+          pendienteSubir = true;
+          pill.textContent = "Guardado en teléfono · " + ahoraHora();
+          return false;
+        }
         pendienteSubir = false;
-        pill.textContent = "Auto-nube activa · " + ahoraHora();
-      } catch {
+        ultimoDetalleNube = `Conectado y guardado en Firebase (${ahoraHora()})`;
+        actualizarTextoDiagnostico();
+        pill.textContent = "Sincronizado en nube · " + ahoraHora();
+        return true;
+      } catch (err) {
         pendienteSubir = true;
-        pill.textContent = "Reintentando auto-nube · " + ahoraHora();
+        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o bloqueo"})`;
+        actualizarTextoDiagnostico();
+        pill.textContent = "Guardado en teléfono · " + ahoraHora();
+        return false;
       }
     }
 
     async function sincronizarAutomatico() {
-      if (syncActiva || !FIREBASE_DB_URL || navigator.onLine === false) return;
+      if (syncActiva || !FIREBASE_DB_URL) return;
       syncActiva = true;
       const pill = document.getElementById("estadoGuardado");
       try {
         if (pendienteSubir) {
           await subirNube();
         }
-        const res = await fetchConTimeout(FIREBASE_DB_URL, {}, 7000);
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const res = await fetchConTimeout(FIREBASE_DB_URL, {}, 9000);
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          ultimoDetalleNube = `Error ${res.status} al leer (${txt.slice(0, 80) || "revisa reglas de Firebase"})`;
+          actualizarTextoDiagnostico();
+          pill.textContent = "Guardado en teléfono · " + ahoraHora();
+          return;
+        }
         const remote = await res.json();
         if (remote && typeof remote === "object") {
           const remoteTs = Number(remote.updatedAt || 0);
@@ -935,17 +960,23 @@
             state = normalizarEstado(remote);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
             render();
-            pill.textContent = "Auto-nube actualizada · " + ahoraHora();
+            ultimoDetalleNube = `Datos actualizados desde Firebase (${ahoraHora()})`;
+            actualizarTextoDiagnostico();
+            pill.textContent = "Sincronizado en nube · " + ahoraHora();
           } else if (localTs > remoteTs || pendienteSubir) {
             await subirNube();
           } else {
-            pill.textContent = "Auto-nube conectada · " + ahoraHora();
+            ultimoDetalleNube = `Conectado y al día con Firebase (${ahoraHora()})`;
+            actualizarTextoDiagnostico();
+            pill.textContent = "Sincronizado en nube · " + ahoraHora();
           }
         } else {
           await subirNube();
         }
-      } catch {
-        pill.textContent = "En espera de señal · " + ahoraHora();
+      } catch (err) {
+        ultimoDetalleNube = `Sin respuesta de Firebase (${err && err.name === "AbortError" ? "tiempo agotado" : "red o bloqueo"})`;
+        actualizarTextoDiagnostico();
+        pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } finally {
         syncActiva = false;
       }
@@ -957,9 +988,9 @@
       const pill = document.getElementById("estadoGuardado");
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        pill.textContent = "Subiendo a la nube... · " + ahoraHora();
+        pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } catch {
-        pill.textContent = "Subiendo a la nube... · " + ahoraHora();
+        pill.textContent = "Guardado en pantalla · " + ahoraHora();
       }
       subirNube().catch(() => {});
     }
@@ -1003,6 +1034,7 @@
       }
       panel.classList.add("visible");
       pillAdmin.classList.add("activo");
+      actualizarTextoDiagnostico();
 
       const clavesBox = document.getElementById("clavesEquipo");
       const listaComp = document.getElementById("cumplimientoEquipo");
@@ -1085,6 +1117,12 @@
         });
       });
     }
+
+    document.getElementById("btnForzarSyncAdmin").addEventListener("click", () => {
+      ultimoDetalleNube = "Probando conexión con Firebase...";
+      actualizarTextoDiagnostico();
+      sincronizarAutomatico();
+    });
 
     document.getElementById("btnGuardarClaves").addEventListener("click", () => {
       if (!esAdmin) return;
