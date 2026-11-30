@@ -129,6 +129,29 @@
 
     .admin-panel.visible { display: block; }
 
+    .fecha-barra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      background: var(--card-2);
+      border: 1px solid #5b3a96;
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .fecha-barra input[type="date"] {
+      width: auto;
+      min-width: 155px;
+      background: #1b1033;
+      color: var(--text);
+      border: 1px solid #7c3aed;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+    }
+
     .stats-row {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -457,12 +480,25 @@
         <button id="btnSalirAdmin" type="button" class="btn-sm secondary">Salir de admin</button>
       </div>
 
+      <div class="fecha-barra">
+        <div>
+          <label class="campo-label" for="inputFechaAdmin">Consultar día (antes, hoy o después)</label>
+          <input id="inputFechaAdmin" type="date" />
+        </div>
+        <button id="btnDiaAnterior" type="button" class="btn-sm secondary">Día anterior</button>
+        <button id="btnIrHoyAdmin" type="button" class="btn-sm">Hoy</button>
+        <button id="btnDiaSiguiente" type="button" class="btn-sm secondary">Día siguiente</button>
+        <select id="selectFechasGuardadas" style="width:auto; min-width:150px;">
+          <option value="">Días guardados...</option>
+        </select>
+      </div>
+
       <div id="diagnosticoNubeAdmin" class="meta-small" style="color:#7dd3fc;">Estado nube: revisando...</div>
 
       <div class="toolbar">
         <button id="btnForzarSyncAdmin" type="button" class="btn-sm">Probar conexión nube</button>
         <button id="btnRotarPaquetes" type="button" class="secondary">Rotar turno/isla entre activos</button>
-        <button id="btnReiniciarFotos" type="button" class="danger">Limpiar fotos de hoy</button>
+        <button id="btnReiniciarFotos" type="button" class="danger">Limpiar fotos del día</button>
       </div>
 
       <div class="status-note" style="margin-top:12px;">Editar claves por compañero</div>
@@ -472,16 +508,16 @@
         <span id="msgClavesGuardadas" class="meta-small" style="color:#86efac; align-self:center; margin:0;"></span>
       </div>
 
-      <div class="status-note" style="margin-top:14px;">Quién sí cumplió hoy</div>
+      <div class="status-note" id="tituloCumplimientoFecha" style="margin-top:14px;">Quién sí cumplió</div>
       <div id="cumplimientoEquipo" class="cumplimiento-lista"></div>
 
-      <div class="status-note" style="margin-top:14px;">Todas las evidencias subidas hoy</div>
+      <div class="status-note" id="tituloEvidenciasFecha" style="margin-top:14px;">Evidencias subidas</div>
       <div id="galeriaAdminTodas" class="evidencias-admin-grid"></div>
     </section>
 
     <div class="summary-box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong>Avance General de Limpieza</strong>
+        <strong id="tituloAvanceFecha">Avance General de Limpieza</strong>
         <span id="resumenTexto" class="status-note" style="margin:0;">0 / 4 completos</span>
       </div>
 
@@ -628,10 +664,10 @@
     });
 
     const FIREBASE_BASE_URL = "https://g500elfaro-default-rtdb.firebaseio.com".replace(/\/+$/, "");
-    const FIREBASE_DB_URL = `${FIREBASE_BASE_URL}/faro_limpieza_g500.json`;
-    const STORAGE_KEY = "faro_limpieza_g500elfaro_v2";
-    const IDB_NAME = "FaroLimpiezaG500DB";
-    const IDB_STORE = "estadoStore";
+    const FIREBASE_DB_URL = `${FIREBASE_BASE_URL}/faro_limpieza_por_dia.json`;
+    const STORAGE_KEY = "faro_limpieza_g500elfaro_dias_v1";
+    const IDB_NAME = "FaroLimpiezaG500DiasDB";
+    const IDB_STORE = "diasStore";
     const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
     const PERSONAS = ["Ana", "Julio", "Alma", "Fátima", "Xochitl", "Karla"];
     const CLAVES_INICIALES = {
@@ -642,6 +678,29 @@
       "Xochitl": "1105",
       "Karla": "1106"
     };
+
+    function obtenerFechaLocalISO(offsetDias = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDias);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function desplazarFechaISO(fechaStr, deltaDias) {
+      const partes = String(fechaStr || "").split("-").map(Number);
+      if (partes.length !== 3 || partes.some(Number.isNaN)) return obtenerFechaLocalISO(0);
+      const d = new Date(partes[0], partes[1] - 1, partes[2]);
+      d.setDate(d.getDate() + deltaDias);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    const FECHA_HOY = obtenerFechaLocalISO(0);
+    let fechaSeleccionada = FECHA_HOY;
 
     const CATALOGO_TURNOS_ISLAS = {
       "Manana|IslaA": {
@@ -828,7 +887,7 @@
     let accionPendientePersona = null;
     let toquesSecretos = 0;
     let timerToques = null;
-    let ultimoDetalleNube = `${FIREBASE_BASE_URL} · Sin verificar aún`;
+    let ultimoDetalleNube = "Sin verificar aún";
 
     function actualizarTextoDiagnostico() {
       const el = document.getElementById("diagnosticoNubeAdmin");
@@ -847,6 +906,171 @@
       return limbias;
     }
 
+    function crearFichasBase() {
+      const iniciales = [
+        ["Manana", "IslaA"],
+        ["Manana", "IslaB"],
+        ["Tarde", "IslaA"],
+        ["Tarde", "IslaB"],
+        ["NoToca", "None"],
+        ["Descanso", "None"]
+      ];
+      return PERSONAS.map((nombre, idx) => {
+        const [tVal, iVal] = iniciales[idx];
+        const cfg = resolverConfig(tVal, iVal);
+        return {
+          id: idx,
+          nombre,
+          turno: cfg.turno,
+          isla: cfg.isla,
+          participa: cfg.participa,
+          paqueteTitulo: cfg.label,
+          puntos: cfg.participa ? cfg.puntos.map(item => ({ nombre: item.nombre, maxFotos: item.maxFotos || 1, fotos: [], nota: "" })) : [],
+          estado: cfg.participa ? "rojo" : "descanso"
+        };
+      });
+    }
+
+    function actualizarEstadoFicha(ficha) {
+      const cfg = resolverConfig(ficha.turno, ficha.isla);
+      ficha.turno = cfg.turno;
+      ficha.isla = cfg.isla;
+      ficha.participa = cfg.participa;
+      ficha.paqueteTitulo = cfg.label;
+      if (!ficha.participa) {
+        ficha.estado = "descanso";
+        return;
+      }
+      const listos = ficha.puntos.filter(p => Array.isArray(p.fotos) && p.fotos.length > 0).length;
+      if (listos === ficha.puntos.length && ficha.puntos.length > 0) {
+        ficha.estado = "verde";
+      } else if (listos > 0) {
+        ficha.estado = "pendiente";
+      } else {
+        ficha.estado = "rojo";
+      }
+    }
+
+    function normalizarFichasDia(rawFichas) {
+      const arr = Array.isArray(rawFichas)
+        ? rawFichas
+        : (rawFichas && typeof rawFichas === "object" ? Object.values(rawFichas) : []);
+
+      return PERSONAS.map((nombre, idx) => {
+        const f = arr.find(x => x && (x.nombre === nombre || Number(x.id) === idx)) || arr[idx] || {};
+        const cfg = resolverConfig(f.turno, f.isla);
+
+        let puntos = [];
+        if (cfg.participa) {
+          if (Array.isArray(f.puntos) && f.puntos.length === cfg.puntos.length && f.puntos.length > 0) {
+            puntos = f.puntos.map((p, pIdx) => {
+              const defPt = cfg.puntos[pIdx];
+              const maxF = defPt ? defPt.maxFotos : 1;
+              let fotos = Array.isArray(p && p.fotos)
+                ? p.fotos.filter(ft => ft && typeof ft.data === "string" && ft.data.length > 0)
+                : [];
+              if (fotos.length > maxF) {
+                fotos = fotos.slice(fotos.length - maxF);
+              }
+              return {
+                nombre: defPt ? defPt.nombre : ((p && p.nombre) || `Punto ${pIdx + 1}`),
+                maxFotos: maxF,
+                fotos,
+                nota: (p && p.nota) || ""
+              };
+            });
+          } else {
+            puntos = cfg.puntos.map(item => ({ nombre: item.nombre, maxFotos: item.maxFotos || 1, fotos: [], nota: "" }));
+          }
+        }
+
+        const fichaNormalizada = {
+          id: idx,
+          nombre,
+          turno: cfg.turno,
+          isla: cfg.isla,
+          participa: cfg.participa,
+          paqueteTitulo: cfg.label,
+          puntos,
+          estado: "rojo"
+        };
+        actualizarEstadoFicha(fichaNormalizada);
+        return fichaNormalizada;
+      });
+    }
+
+    function asegurarDiaEnEstado(obj, fechaStr) {
+      const fKey = fechaStr || FECHA_HOY;
+      if (!obj.dias || typeof obj.dias !== "object") {
+        obj.dias = {};
+      }
+      if (!obj.dias[fKey]) {
+        obj.dias[fKey] = {
+          fichas: crearFichasBase(),
+          updatedAt: Date.now()
+        };
+      } else {
+        obj.dias[fKey].fichas = normalizarFichasDia(obj.dias[fKey].fichas);
+        obj.dias[fKey].updatedAt = Number(obj.dias[fKey].updatedAt || Date.now());
+      }
+      return obj.dias[fKey];
+    }
+
+    function normalizarStoreCompleto(rawObj) {
+      const base = {
+        dias: {
+          [FECHA_HOY]: {
+            fichas: crearFichasBase(),
+            updatedAt: Date.now()
+          }
+        },
+        claves: { ...CLAVES_INICIALES },
+        updatedAt: Date.now()
+      };
+
+      if (!rawObj || typeof rawObj !== "object") return base;
+
+      const diasLimpios = {};
+      if (rawObj.dias && typeof rawObj.dias === "object") {
+        Object.keys(rawObj.dias).forEach(fk => {
+          const dVal = rawObj.dias[fk];
+          if (dVal && typeof dVal === "object") {
+            diasLimpios[fk] = {
+              fichas: normalizarFichasDia(dVal.fichas),
+              updatedAt: Number(dVal.updatedAt || rawObj.updatedAt || Date.now())
+            };
+          }
+        });
+      } else if (Array.isArray(rawObj.fichas) || (rawObj.fichas && typeof rawObj.fichas === "object")) {
+        diasLimpios[FECHA_HOY] = {
+          fichas: normalizarFichasDia(rawObj.fichas),
+          updatedAt: Number(rawObj.updatedAt || Date.now())
+        };
+      }
+
+      if (!diasLimpios[FECHA_HOY]) {
+        diasLimpios[FECHA_HOY] = {
+          fichas: crearFichasBase(),
+          updatedAt: Date.now()
+        };
+      }
+
+      return {
+        dias: diasLimpios,
+        claves: normalizarClaves(rawObj.claves),
+        updatedAt: Number(rawObj.updatedAt || Date.now())
+      };
+    }
+
+    let store = normalizarStoreCompleto(null);
+    let syncActiva = false;
+    let pendienteSubir = false;
+
+    function obtenerFichasDiaActual() {
+      const dia = asegurarDiaEnEstado(store, fechaSeleccionada);
+      return dia.fichas;
+    }
+
     function tienePermisoTarjeta(fichaId) {
       if (esAdmin) return true;
       return Boolean(tarjetasDesbloqueadas[fichaId]);
@@ -857,7 +1081,8 @@
         callbackExito();
         return;
       }
-      const ficha = state.fichas[fichaId];
+      const fichas = obtenerFichasDiaActual();
+      const ficha = fichas[fichaId];
       accionPendientePersona = { fichaId, callbackExito };
       document.getElementById("modalPersonaTitulo").textContent = `Tarjeta de ${ficha.nombre}`;
       document.getElementById("modalPersonaSub").textContent = `Escribe la clave de ${ficha.nombre} para subir o quitar fotos en su tarjeta.`;
@@ -875,8 +1100,9 @@
     document.getElementById("btnConfirmarPersonaPass").addEventListener("click", () => {
       if (!accionPendientePersona) return;
       const { fichaId, callbackExito } = accionPendientePersona;
-      const ficha = state.fichas[fichaId];
-      const clavesActuales = normalizarClaves(state.claves);
+      const fichas = obtenerFichasDiaActual();
+      const ficha = fichas[fichaId];
+      const clavesActuales = normalizarClaves(store.claves);
       const claveEsperada = (clavesActuales[ficha.nombre] || "").trim().toLowerCase();
       const ingresada = (document.getElementById("inputPassPersona").value || "").trim().toLowerCase();
 
@@ -946,6 +1172,7 @@
     document.getElementById("btnSalirAdmin").addEventListener("click", () => {
       esAdmin = false;
       tarjetasDesbloqueadas = {};
+      fechaSeleccionada = FECHA_HOY;
       render();
     });
 
@@ -953,129 +1180,30 @@
       return new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: true });
     }
 
-    function crearPuntosDesdeCfg(cfg) {
-      if (!cfg || !cfg.participa || !Array.isArray(cfg.puntos)) return [];
-      return cfg.puntos.map(item => ({
-        nombre: item.nombre,
-        maxFotos: item.maxFotos || 1,
-        fotos: [],
-        nota: ""
-      }));
-    }
-
-    function crearEstadoInicial() {
-      const iniciales = [
-        ["Manana", "IslaA"],
-        ["Manana", "IslaB"],
-        ["Tarde", "IslaA"],
-        ["Tarde", "IslaB"],
-        ["NoToca", "None"],
-        ["Descanso", "None"]
-      ];
-      return {
-        fichas: PERSONAS.map((nombre, idx) => {
-          const [tVal, iVal] = iniciales[idx];
-          const cfg = resolverConfig(tVal, iVal);
-          return {
-            id: idx,
-            nombre,
-            turno: cfg.turno,
-            isla: cfg.isla,
-            participa: cfg.participa,
-            paqueteTitulo: cfg.label,
-            puntos: crearPuntosDesdeCfg(cfg),
-            estado: cfg.participa ? "rojo" : "descanso"
-          };
-        }),
-        claves: { ...CLAVES_INICIALES },
-        updatedAt: Date.now()
-      };
-    }
-
-    function actualizarEstadoFicha(ficha) {
-      const cfg = resolverConfig(ficha.turno, ficha.isla);
-      ficha.turno = cfg.turno;
-      ficha.isla = cfg.isla;
-      ficha.participa = cfg.participa;
-      ficha.paqueteTitulo = cfg.label;
-      if (!ficha.participa) {
-        ficha.estado = "descanso";
-        return;
-      }
-      const listos = ficha.puntos.filter(p => Array.isArray(p.fotos) && p.fotos.length > 0).length;
-      if (listos === ficha.puntos.length && ficha.puntos.length > 0) {
-        ficha.estado = "verde";
-      } else if (listos > 0) {
-        ficha.estado = "pendiente";
-      } else {
-        ficha.estado = "rojo";
-      }
-    }
-
-    function normalizarEstado(rawObj) {
-      const base = crearEstadoInicial();
-      if (!rawObj || typeof rawObj !== "object") return base;
-      const rawFichas = Array.isArray(rawObj.fichas)
-        ? rawObj.fichas
-        : (rawObj.fichas && typeof rawObj.fichas === "object" ? Object.values(rawObj.fichas) : []);
-
-      const fichas = PERSONAS.map((nombre, idx) => {
-        const f = rawFichas.find(x => x && (x.nombre === nombre || Number(x.id) === idx)) || rawFichas[idx] || {};
-        const cfg = resolverConfig(f.turno, f.isla);
-
-        let puntos = [];
-        if (cfg.participa) {
-          if (Array.isArray(f.puntos) && f.puntos.length === cfg.puntos.length && f.puntos.length > 0) {
-            puntos = f.puntos.map((p, pIdx) => {
-              const defPt = cfg.puntos[pIdx];
-              const maxF = defPt ? defPt.maxFotos : 1;
-              let fotos = Array.isArray(p && p.fotos)
-                ? p.fotos.filter(ft => ft && typeof ft.data === "string" && ft.data.length > 0)
-                : [];
-              if (fotos.length > maxF) {
-                fotos = fotos.slice(fotos.length - maxF);
-              }
-              return {
-                nombre: defPt ? defPt.nombre : ((p && p.nombre) || `Punto ${pIdx + 1}`),
-                maxFotos: maxF,
-                fotos,
-                nota: (p && p.nota) || ""
-              };
-            });
-          } else {
-            puntos = crearPuntosDesdeCfg(cfg);
-          }
-        }
-
-        const fichaNormalizada = {
-          id: idx,
-          nombre,
-          turno: cfg.turno,
-          isla: cfg.isla,
-          participa: cfg.participa,
-          paqueteTitulo: cfg.label,
-          puntos,
-          estado: "rojo"
-        };
-        actualizarEstadoFicha(fichaNormalizada);
-        return fichaNormalizada;
-      });
-
-      return {
-        fichas,
-        claves: normalizarClaves(rawObj.claves),
-        updatedAt: Number(rawObj.updatedAt || Date.now())
-      };
-    }
-
-    let state = crearEstadoInicial();
-    let syncActiva = false;
-    let pendienteSubir = false;
-
     function fetchConTimeout(url, options = {}, ms = 9000) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), ms);
       return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(t));
+    }
+
+    function fusionarStores(localStore, remoteStore) {
+      const out = normalizarStoreCompleto(localStore);
+      const rem = normalizarStoreCompleto(remoteStore);
+      out.claves = normalizarClaves(rem.claves || out.claves);
+
+      const todasFechas = new Set([...Object.keys(out.dias), ...Object.keys(rem.dias)]);
+      todasFechas.forEach(fk => {
+        const dLoc = out.dias[fk];
+        const dRem = rem.dias[fk];
+        if (dRem && !dLoc) {
+          out.dias[fk] = dRem;
+        } else if (dRem && dLoc && Number(dRem.updatedAt || 0) > Number(dLoc.updatedAt || 0)) {
+          out.dias[fk] = dRem;
+        }
+      });
+
+      out.updatedAt = Math.max(Number(out.updatedAt || 0), Number(rem.updatedAt || 0));
+      return out;
     }
 
     async function subirNube() {
@@ -1085,7 +1213,7 @@
         const res = await fetchConTimeout(FIREBASE_DB_URL, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(state)
+          body: JSON.stringify(store)
         }, 9000);
         if (!res.ok) {
           const txt = await res.text().catch(() => "");
@@ -1096,13 +1224,13 @@
           return false;
         }
         pendienteSubir = false;
-        ultimoDetalleNube = `Conectado y guardado (${ahoraHora()})`;
+        ultimoDetalleNube = `Conectado y sincronizado (${ahoraHora()})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Nube sincronizada · " + ahoraHora();
         return true;
       } catch (err) {
         pendienteSubir = true;
-        ultimoDetalleNube = `No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o URL/reglas"})`;
+        ultimoDetalleNube = `No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o reglas"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
         return false;
@@ -1114,9 +1242,6 @@
       syncActiva = true;
       const pill = document.getElementById("estadoGuardado");
       try {
-        if (pendienteSubir) {
-          await subirNube();
-        }
         const res = await fetchConTimeout(FIREBASE_DB_URL, {}, 9000);
         if (!res.ok) {
           const txt = await res.text().catch(() => "");
@@ -1127,16 +1252,13 @@
         }
         const remote = await res.json();
         if (remote && typeof remote === "object") {
-          const remoteTs = Number(remote.updatedAt || 0);
-          const localTs = Number(state.updatedAt || 0);
-          if (remoteTs > localTs) {
-            state = normalizarEstado(remote);
-            await guardarEnIDB(state);
+          const antes = JSON.stringify(store);
+          store = fusionarStores(store, remote);
+          await guardarEnIDB(store);
+          if (JSON.stringify(store) !== antes) {
             render();
-            ultimoDetalleNube = `Actualizado desde nube (${ahoraHora()})`;
-            actualizarTextoDiagnostico();
-            pill.textContent = "Nube sincronizada · " + ahoraHora();
-          } else if (localTs > remoteTs || pendienteSubir) {
+          }
+          if (pendienteSubir || Number(store.updatedAt || 0) > Number(remote.updatedAt || 0)) {
             await subirNube();
           } else {
             ultimoDetalleNube = `Conectado y al día (${ahoraHora()})`;
@@ -1147,7 +1269,7 @@
           await subirNube();
         }
       } catch (err) {
-        ultimoDetalleNube = `No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o URL/reglas"})`;
+        ultimoDetalleNube = `No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o reglas"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } finally {
@@ -1156,11 +1278,14 @@
     }
 
     function guardarEstado() {
-      state.updatedAt = Date.now();
+      const ahora = Date.now();
+      const dia = asegurarDiaEnEstado(store, fechaSeleccionada);
+      dia.updatedAt = ahora;
+      store.updatedAt = ahora;
       pendienteSubir = true;
       const pill = document.getElementById("estadoGuardado");
       pill.textContent = "Guardado en teléfono · " + ahoraHora();
-      guardarEnIDB(state).catch(() => {});
+      guardarEnIDB(store).catch(() => {});
       subirNube().catch(() => {});
     }
 
@@ -1192,11 +1317,25 @@
       });
     }
 
-    function abrirFotoGrande(fichaNombre, punto, foto, nota) {
+    function abrirFotoGrande(fichaNombre, punto, foto, nota, fechaLabel) {
       document.getElementById("modalVerFotoTitulo").textContent = `${fichaNombre} · ${etiquetaPunto(punto)}`;
-      document.getElementById("modalVerFotoMeta").textContent = `Hora: ${foto.hora}${nota ? " · " + nota : ""}`;
+      document.getElementById("modalVerFotoMeta").textContent = `Fecha: ${fechaLabel || fechaSeleccionada} · Hora: ${foto.hora}${nota ? " · " + nota : ""}`;
       document.getElementById("imgVerFotoGrande").src = foto.data;
       document.getElementById("modalVerFoto").classList.add("open");
+    }
+
+    function actualizarControlesFechaAdmin() {
+      const inpFecha = document.getElementById("inputFechaAdmin");
+      const selFechas = document.getElementById("selectFechasGuardadas");
+      if (inpFecha) inpFecha.value = fechaSeleccionada;
+
+      if (selFechas) {
+        const fechasOrdenadas = Array.from(new Set([...Object.keys(store.dias || {}), FECHA_HOY])).sort().reverse();
+        selFechas.innerHTML = `<option value="">Días guardados...</option>` + fechasOrdenadas.map(fk => {
+          const marca = fk === FECHA_HOY ? " (Hoy)" : "";
+          return `<option value="${fk}" ${fk === fechaSeleccionada ? "selected" : ""}>${fk}${marca}</option>`;
+        }).join("");
+      }
     }
 
     function renderPanelAdmin() {
@@ -1209,7 +1348,11 @@
       }
       panel.classList.add("visible");
       pillAdmin.classList.add("activo");
+      actualizarControlesFechaAdmin();
       actualizarTextoDiagnostico();
+
+      document.getElementById("tituloCumplimientoFecha").textContent = `Quién sí cumplió (${fechaSeleccionada}${fechaSeleccionada === FECHA_HOY ? " · Hoy" : ""})`;
+      document.getElementById("tituloEvidenciasFecha").textContent = `Evidencias subidas (${fechaSeleccionada}${fechaSeleccionada === FECHA_HOY ? " · Hoy" : ""})`;
 
       const clavesBox = document.getElementById("clavesEquipo");
       const listaComp = document.getElementById("cumplimientoEquipo");
@@ -1218,7 +1361,7 @@
       listaComp.innerHTML = "";
       galeriaAll.innerHTML = "";
 
-      const clavesActuales = normalizarClaves(state.claves);
+      const clavesActuales = normalizarClaves(store.claves);
 
       PERSONAS.forEach(persona => {
         const divClave = document.createElement("div");
@@ -1230,14 +1373,15 @@
         clavesBox.appendChild(divClave);
       });
 
-      let totalFotosHoy = 0;
+      const fichasDia = obtenerFichasDiaActual();
+      let totalFotosDia = 0;
 
-      state.fichas.forEach(f => {
+      fichasDia.forEach(f => {
         const cfg = resolverConfig(f.turno, f.isla);
         const totalPuntos = f.puntos.length;
         const puntosListos = f.puntos.filter(p => p.fotos.length > 0).length;
         const fotosPersona = f.puntos.reduce((acc, p) => acc + p.fotos.length, 0);
-        totalFotosHoy += fotosPersona;
+        totalFotosDia += fotosPersona;
 
         let estatusTexto = "Pendiente";
         let estatusColor = "#e879f9";
@@ -1279,20 +1423,64 @@
         });
       });
 
-      if (totalFotosHoy === 0) {
-        galeriaAll.innerHTML = `<div class="meta-small">Aún no hay evidencias subidas hoy.</div>`;
+      if (totalFotosDia === 0) {
+        galeriaAll.innerHTML = `<div class="meta-small">No hay evidencias registradas en ${fechaSeleccionada}.</div>`;
       }
 
       galeriaAll.querySelectorAll("[data-admin-ver]").forEach(img => {
         img.addEventListener("click", () => {
           const [fId, pIdx, ftIdx] = img.dataset.adminVer.split("|").map(Number);
-          const ficha = state.fichas[fId];
+          const ficha = fichasDia[fId];
           const punto = ficha.puntos[pIdx];
           const foto = punto.fotos[ftIdx];
-          if (foto) abrirFotoGrande(ficha.nombre, punto, foto, punto.nota);
+          if (foto) abrirFotoGrande(ficha.nombre, punto, foto, punto.nota, fechaSeleccionada);
         });
       });
     }
+
+    document.getElementById("inputFechaAdmin").addEventListener("change", e => {
+      if (!esAdmin) return;
+      if (e.target.value) {
+        fechaSeleccionada = e.target.value;
+        asegurarDiaEnEstado(store, fechaSeleccionada);
+        guardarEnIDB(store).catch(() => {});
+        render();
+      }
+    });
+
+    document.getElementById("selectFechasGuardadas").addEventListener("change", e => {
+      if (!esAdmin) return;
+      if (e.target.value) {
+        fechaSeleccionada = e.target.value;
+        asegurarDiaEnEstado(store, fechaSeleccionada);
+        guardarEnIDB(store).catch(() => {});
+        render();
+      }
+    });
+
+    document.getElementById("btnDiaAnterior").addEventListener("click", () => {
+      if (!esAdmin) return;
+      fechaSeleccionada = desplazarFechaISO(fechaSeleccionada, -1);
+      asegurarDiaEnEstado(store, fechaSeleccionada);
+      guardarEnIDB(store).catch(() => {});
+      render();
+    });
+
+    document.getElementById("btnDiaSiguiente").addEventListener("click", () => {
+      if (!esAdmin) return;
+      fechaSeleccionada = desplazarFechaISO(fechaSeleccionada, 1);
+      asegurarDiaEnEstado(store, fechaSeleccionada);
+      guardarEnIDB(store).catch(() => {});
+      render();
+    });
+
+    document.getElementById("btnIrHoyAdmin").addEventListener("click", () => {
+      if (!esAdmin) return;
+      fechaSeleccionada = FECHA_HOY;
+      asegurarDiaEnEstado(store, fechaSeleccionada);
+      guardarEnIDB(store).catch(() => {});
+      render();
+    });
 
     document.getElementById("btnForzarSyncAdmin").addEventListener("click", () => {
       ultimoDetalleNube = "Probando conexión...";
@@ -1302,7 +1490,7 @@
 
     document.getElementById("btnGuardarClaves").addEventListener("click", () => {
       if (!esAdmin) return;
-      const nuevas = { ...normalizarClaves(state.claves) };
+      const nuevas = { ...normalizarClaves(store.claves) };
       document.querySelectorAll("[data-input-clave]").forEach(inp => {
         const persona = inp.dataset.inputClave;
         const val = (inp.value || "").trim();
@@ -1310,7 +1498,7 @@
           nuevas[persona] = val;
         }
       });
-      state.claves = nuevas;
+      store.claves = nuevas;
       tarjetasDesbloqueadas = {};
       guardarEstado();
       render();
@@ -1319,10 +1507,12 @@
     });
 
     function render() {
-      state = normalizarEstado(state);
+      store = normalizarStoreCompleto(store);
+      const fichasDia = obtenerFichasDiaActual();
+
       let activos = 0, verde = 0, rojo = 0, pendiente = 0, fuera = 0;
 
-      state.fichas.forEach(f => {
+      fichasDia.forEach(f => {
         actualizarEstadoFicha(f);
         if (!f.participa) {
           fuera++;
@@ -1334,6 +1524,8 @@
         }
       });
 
+      const etiquetaDia = fechaSeleccionada === FECHA_HOY ? `Hoy (${fechaSeleccionada})` : fechaSeleccionada;
+      document.getElementById("tituloAvanceFecha").textContent = `Avance General de Limpieza · ${etiquetaDia}`;
       document.getElementById("resumenTexto").textContent = `${verde} / ${activos} completos`;
       document.getElementById("cntVerde").textContent = verde;
       document.getElementById("cntRojo").textContent = rojo;
@@ -1345,7 +1537,7 @@
       const grid = document.getElementById("gridLimpieza");
       grid.innerHTML = "";
 
-      state.fichas.forEach(f => {
+      fichasDia.forEach(f => {
         const cfg = resolverConfig(f.turno, f.isla);
         const card = document.createElement("div");
         const claseEstado = !f.participa ? "estado-descanso" : `estado-${f.estado}`;
@@ -1466,14 +1658,14 @@
       grid.querySelectorAll("[data-sel-turno]").forEach(sel => {
         sel.addEventListener("change", e => {
           const id = Number(e.target.dataset.selTurno);
-          const actual = state.fichas[id];
+          const actual = fichasDia[id];
           const islaActual = actual.isla === "IslaB" ? "IslaB" : "IslaA";
           const cfg = resolverConfig(e.target.value, islaActual);
           actual.turno = cfg.turno;
           actual.isla = cfg.isla;
           actual.participa = cfg.participa;
           actual.paqueteTitulo = cfg.label;
-          actual.puntos = crearPuntosDesdeCfg(cfg);
+          actual.puntos = cfg.participa ? cfg.puntos.map(item => ({ nombre: item.nombre, maxFotos: item.maxFotos || 1, fotos: [], nota: "" })) : [];
           actualizarEstadoFicha(actual);
           guardarEstado();
           render();
@@ -1483,13 +1675,13 @@
       grid.querySelectorAll("[data-sel-isla]").forEach(sel => {
         sel.addEventListener("change", e => {
           const id = Number(e.target.dataset.selIsla);
-          const actual = state.fichas[id];
+          const actual = fichasDia[id];
           const cfg = resolverConfig(actual.turno, e.target.value);
           actual.turno = cfg.turno;
           actual.isla = cfg.isla;
           actual.participa = cfg.participa;
           actual.paqueteTitulo = cfg.label;
-          actual.puntos = crearPuntosDesdeCfg(cfg);
+          actual.puntos = cfg.participa ? cfg.puntos.map(item => ({ nombre: item.nombre, maxFotos: item.maxFotos || 1, fotos: [], nota: "" })) : [];
           actualizarEstadoFicha(actual);
           guardarEstado();
           render();
@@ -1507,10 +1699,10 @@
         btn.addEventListener("click", () => {
           const [fId, pIdx] = btn.dataset.quitar.split("|").map(Number);
           solicitarClavePersona(fId, () => {
-            const punto = state.fichas[fId].puntos[pIdx];
+            const punto = fichasDia[fId].puntos[pIdx];
             if (punto && punto.fotos.length > 0) {
               punto.fotos.pop();
-              actualizarEstadoFicha(state.fichas[fId]);
+              actualizarEstadoFicha(fichasDia[fId]);
               guardarEstado();
               render();
             }
@@ -1521,10 +1713,10 @@
       grid.querySelectorAll("[data-ver]").forEach(img => {
         img.addEventListener("click", () => {
           const [fId, pIdx, ftIdx] = img.dataset.ver.split("|").map(Number);
-          const ficha = state.fichas[fId];
+          const ficha = fichasDia[fId];
           const punto = ficha.puntos[pIdx];
           const foto = punto.fotos[ftIdx];
-          if (foto) abrirFotoGrande(ficha.nombre, punto, foto, punto.nota);
+          if (foto) abrirFotoGrande(ficha.nombre, punto, foto, punto.nota, fechaSeleccionada);
         });
       });
     }
@@ -1533,7 +1725,8 @@
     let fotoListaData = "";
 
     function abrirModalFoto(fichaId, puntoId) {
-      const ficha = state.fichas[fichaId];
+      const fichasDia = obtenerFichasDiaActual();
+      const ficha = fichasDia[fichaId];
       const punto = ficha.puntos[puntoId];
       const maxF = punto.maxFotos || 1;
       if (punto.fotos.length >= maxF) {
@@ -1584,7 +1777,8 @@
         return;
       }
 
-      const ficha = state.fichas[objetivoFoto.fichaId];
+      const fichasDia = obtenerFichasDiaActual();
+      const ficha = fichasDia[objetivoFoto.fichaId];
       const punto = ficha.puntos[objetivoFoto.puntoId];
       const maxF = punto.maxFotos || 1;
       if (punto.fotos.length >= maxF) {
@@ -1616,7 +1810,8 @@
 
     document.getElementById("btnRotarPaquetes").addEventListener("click", () => {
       if (!esAdmin) return;
-      const activos = state.fichas.filter(f => f.participa);
+      const fichasDia = obtenerFichasDiaActual();
+      const activos = fichasDia.filter(f => f.participa);
       if (activos.length < 2) return;
       const rotados = activos.map(f => ({
         turno: f.turno,
@@ -1640,7 +1835,8 @@
 
     document.getElementById("btnReiniciarFotos").addEventListener("click", () => {
       if (!esAdmin) return;
-      state.fichas.forEach(f => {
+      const fichasDia = obtenerFichasDiaActual();
+      fichasDia.forEach(f => {
         f.puntos.forEach(p => {
           p.fotos = [];
           p.nota = "";
@@ -1664,8 +1860,9 @@
     (async function arrancar() {
       const guardadoLocal = await leerDesdeIDB();
       if (guardadoLocal) {
-        state = normalizarEstado(guardadoLocal);
+        store = normalizarStoreCompleto(guardadoLocal);
       }
+      asegurarDiaEnEstado(store, FECHA_HOY);
       render();
       await sincronizarAutomatico();
       setInterval(sincronizarAutomatico, 6000);
