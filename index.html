@@ -227,6 +227,14 @@
 
     .campos { margin-top: 10px; display: grid; gap: 8px; }
 
+    .campo-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #ddd6fe;
+      display: block;
+      margin-bottom: 3px;
+    }
+
     .info-fija {
       background: var(--card-2);
       border: 1px solid #4c2e82;
@@ -472,7 +480,7 @@
         <div class="stat"><strong id="cntFuera" style="color:#c4b5fd;">0</strong><span>No les toca hoy</span></div>
       </div>
 
-      <div class="meta-small">Cada tarjeta muestra su turno e isla configurados (Turno Mañana / Turno Tarde · Isla A / Isla B). Aceitera y Dispensador permiten máximo 3 fotos en el mismo campo.</div>
+      <div class="meta-small">Cada cajero elige su turno e isla (Matutino Isla A/B, Vespertino Isla A/B o No toca / Descanso) y ve las opciones desplegadas de esa isla. Aceitera y Dispensador: máx. 3 fotos en su mismo campo.</div>
     </div>
 
     <div id="gridLimpieza" class="grid-tarjetas"></div>
@@ -608,7 +616,7 @@
     });
 
     const FIREBASE_DB_URL = "https://farosantader-default-rtdb.firebaseio.com/faro_limpieza_nuevo.json";
-    const STORAGE_KEY = "faro_limpieza_islas_v1";
+    const STORAGE_KEY = "faro_limpieza_turno_isla_v2";
     const IDB_NAME = "FaroLimpiezaDB";
     const IDB_STORE = "estadoStore";
     const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
@@ -623,17 +631,12 @@
     };
 
     const OPCIONES_TURNO_ISLA = [
-      { value: "Manana_IslaA", label: "Turno Mañana · Isla A", turno: "Manana", isla: "Isla A", participa: true },
-      { value: "Manana_IslaB", label: "Turno Mañana · Isla B", turno: "Manana", isla: "Isla B", participa: true },
-      { value: "Tarde_IslaA", label: "Turno Tarde · Isla A", turno: "Tarde", isla: "Isla A", participa: true },
-      { value: "Tarde_IslaB", label: "Turno Tarde · Isla B", turno: "Tarde", isla: "Isla B", participa: true },
-      { value: "Noche", label: "Turno Noche (No limpia)", turno: "Noche", isla: "Sin isla", participa: false },
-      { value: "Descanso", label: "Descanso (No limpia)", turno: "Descanso", isla: "Sin isla", participa: false }
-    ];
-
-    const PAQUETES = [
       {
-        titulo: "Paquete 1 · Isla A Mañana",
+        value: "Matutino_IslaA",
+        label: "Matutino · Isla A",
+        turno: "Manana",
+        isla: "Isla A",
+        participa: true,
         puntos: [
           "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma descarga",
           "Motobomba abierta", "Motobomba cerrada", "Pozo 1", "Pozo 2",
@@ -641,7 +644,11 @@
         ]
       },
       {
-        titulo: "Paquete 2 · Isla B Mañana",
+        value: "Matutino_IslaB",
+        label: "Matutino · Isla B",
+        turno: "Manana",
+        isla: "Isla B",
+        participa: true,
         puntos: [
           "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
           "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
@@ -649,7 +656,11 @@
         ]
       },
       {
-        titulo: "Paquete 3 · Isla A Tarde",
+        value: "Vespertino_IslaA",
+        label: "Vespertino · Isla A",
+        turno: "Tarde",
+        isla: "Isla A",
+        participa: true,
         puntos: [
           "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
           "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
@@ -657,20 +668,44 @@
         ]
       },
       {
-        titulo: "Paquete 4 · Isla B Tarde",
+        value: "Vespertino_IslaB",
+        label: "Vespertino · Isla B",
+        turno: "Tarde",
+        isla: "Isla B",
+        participa: true,
         puntos: [
           "Pozo 1", "Pozo 2", "Pozo 3", "Pozo 4", "Pozo 5",
           "Cuarto compresora / vaciados", "Aceitera", "Dispensador"
         ]
+      },
+      {
+        value: "NoToca",
+        label: "No toca hoy (Sí / No)",
+        turno: "NoToca",
+        isla: "Sin isla",
+        participa: false,
+        puntos: []
+      },
+      {
+        value: "Descanso",
+        label: "Descanso (No limpia)",
+        turno: "Descanso",
+        isla: "Sin isla",
+        participa: false,
+        puntos: []
       }
     ];
 
     function obtenerConfigTurnoIsla(claveTurnoIsla, turnoRespaldo) {
+      if (claveTurnoIsla === "Manana_IslaA") return OPCIONES_TURNO_ISLA[0];
+      if (claveTurnoIsla === "Manana_IslaB") return OPCIONES_TURNO_ISLA[1];
+      if (claveTurnoIsla === "Tarde_IslaA") return OPCIONES_TURNO_ISLA[2];
+      if (claveTurnoIsla === "Tarde_IslaB") return OPCIONES_TURNO_ISLA[3];
       const directa = OPCIONES_TURNO_ISLA.find(o => o.value === claveTurnoIsla);
       if (directa) return directa;
       if (turnoRespaldo === "Manana") return OPCIONES_TURNO_ISLA[0];
       if (turnoRespaldo === "Tarde") return OPCIONES_TURNO_ISLA[2];
-      if (turnoRespaldo === "Noche") return OPCIONES_TURNO_ISLA[4];
+      if (turnoRespaldo === "NoToca") return OPCIONES_TURNO_ISLA[4];
       if (turnoRespaldo === "Descanso") return OPCIONES_TURNO_ISLA[5];
       return OPCIONES_TURNO_ISLA[0];
     }
@@ -871,8 +906,9 @@
       return new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: true });
     }
 
-    function crearPuntos(paquete) {
-      return paquete.puntos.map(nombre => ({
+    function crearPuntosDesdeCfg(cfg) {
+      if (!cfg || !cfg.participa || !Array.isArray(cfg.puntos)) return [];
+      return cfg.puntos.map(nombre => ({
         nombre,
         fotos: [],
         nota: ""
@@ -880,11 +916,10 @@
     }
 
     function crearEstadoInicial() {
-      const inicialesTurnoIsla = ["Manana_IslaA", "Manana_IslaB", "Tarde_IslaA", "Tarde_IslaB", "Noche", "Descanso"];
+      const iniciales = ["Matutino_IslaA", "Matutino_IslaB", "Vespertino_IslaA", "Vespertino_IslaB", "NoToca", "Descanso"];
       return {
         fichas: PERSONAS.map((nombre, idx) => {
-          const cfg = obtenerConfigTurnoIsla(inicialesTurnoIsla[idx]);
-          const paq = PAQUETES[idx % PAQUETES.length];
+          const cfg = obtenerConfigTurnoIsla(iniciales[idx]);
           return {
             id: idx,
             nombre,
@@ -892,8 +927,8 @@
             turno: cfg.turno,
             isla: cfg.isla,
             participa: cfg.participa,
-            paqueteTitulo: paq.titulo,
-            puntos: crearPuntos(paq),
+            paqueteTitulo: cfg.label,
+            puntos: crearPuntosDesdeCfg(cfg),
             estado: cfg.participa ? "rojo" : "descanso"
           };
         }),
@@ -908,6 +943,7 @@
       ficha.turno = cfg.turno;
       ficha.isla = cfg.isla;
       ficha.participa = cfg.participa;
+      ficha.paqueteTitulo = cfg.label;
       if (!ficha.participa) {
         ficha.estado = "descanso";
         return;
@@ -930,31 +966,30 @@
         : (rawObj.fichas && typeof rawObj.fichas === "object" ? Object.values(rawObj.fichas) : []);
 
       const fichas = PERSONAS.map((nombre, idx) => {
-        const paqDef = PAQUETES[idx % PAQUETES.length];
         const f = rawFichas.find(x => x && (x.nombre === nombre || Number(x.id) === idx)) || rawFichas[idx] || {};
         const cfg = obtenerConfigTurnoIsla(f.turnoIsla, f.turno);
-        const paqueteTitulo = f.paqueteTitulo || paqDef.titulo;
-        const paqMatch = PAQUETES.find(p => p.titulo === paqueteTitulo) || paqDef;
 
         let puntos = [];
-        if (Array.isArray(f.puntos) && f.puntos.length > 0) {
-          puntos = f.puntos.map((p, pIdx) => {
-            if (typeof p === "string") return { nombre: p, fotos: [], nota: "" };
-            const nombreP = (p && p.nombre) || paqMatch.puntos[pIdx] || `Punto ${pIdx + 1}`;
-            let fotos = Array.isArray(p && p.fotos)
-              ? p.fotos.filter(ft => ft && typeof ft.data === "string" && ft.data.length > 0)
-              : [];
-            if (esPuntoConMax3(nombreP) && fotos.length > 3) {
-              fotos = fotos.slice(fotos.length - 3);
-            }
-            return {
-              nombre: nombreP,
-              fotos,
-              nota: (p && p.nota) || ""
-            };
-          });
-        } else {
-          puntos = crearPuntos(paqMatch);
+        if (cfg.participa) {
+          if (Array.isArray(f.puntos) && f.puntos.length > 0) {
+            puntos = f.puntos.map((p, pIdx) => {
+              if (typeof p === "string") return { nombre: p, fotos: [], nota: "" };
+              const nombreP = (p && p.nombre) || cfg.puntos[pIdx] || `Punto ${pIdx + 1}`;
+              let fotos = Array.isArray(p && p.fotos)
+                ? p.fotos.filter(ft => ft && typeof ft.data === "string" && ft.data.length > 0)
+                : [];
+              if (esPuntoConMax3(nombreP) && fotos.length > 3) {
+                fotos = fotos.slice(fotos.length - 3);
+              }
+              return {
+                nombre: nombreP,
+                fotos,
+                nota: (p && p.nota) || ""
+              };
+            });
+          } else {
+            puntos = crearPuntosDesdeCfg(cfg);
+          }
         }
 
         const fichaNormalizada = {
@@ -964,7 +999,7 @@
           turno: cfg.turno,
           isla: cfg.isla,
           participa: cfg.participa,
-          paqueteTitulo,
+          paqueteTitulo: cfg.label,
           puntos,
           estado: "rojo"
         };
@@ -1153,7 +1188,7 @@
         let estatusTexto = "Pendiente";
         let estatusColor = "#e879f9";
         if (!f.participa) {
-          estatusTexto = f.turno === "Noche" ? "No limpia (Noche)" : "No limpia (Descanso)";
+          estatusTexto = cfg.label;
           estatusColor = "#c4b5fd";
         } else if (f.estado === "verde") {
           estatusTexto = "CUMPLIÓ (100%)";
@@ -1263,7 +1298,7 @@
         card.className = `ficha ${claseEstado}`;
 
         const badgeTexto = !f.participa
-          ? (f.turno === "Noche" ? "NOCHE (NO LIMPIA)" : "DESCANSO")
+          ? (cfg.value === "NoToca" ? "NO TOCA (NO)" : "DESCANSO")
           : f.estado === "verde" ? "COMPLETO"
           : f.estado === "pendiente" ? "EN PROCESO"
           : "PENDIENTE";
@@ -1286,29 +1321,24 @@
           </div>
 
           <div class="campos">
-            ${esAdmin ? `
-              <select data-turno-isla="${f.id}">
+            <div>
+              <label class="campo-label" for="selTurnoIsla_${f.id}">Turno e Isla (elige o varía: Sí / No)</label>
+              <select id="selTurnoIsla_${f.id}" data-turno-isla="${f.id}">
                 ${OPCIONES_TURNO_ISLA.map(op => `<option value="${op.value}" ${cfg.value === op.value ? "selected" : ""}>${op.label}</option>`).join("")}
               </select>
-            ` : `
+            </div>
+
+            ${!esAdmin && f.participa ? `
               <div class="info-fija">
                 <span><strong>${cfg.label}</strong></span>
-                ${f.participa ? `
-                  <span class="candado-tag ${desbloqueada ? "candado-libre" : "candado-bloqueado"}">
-                    ${desbloqueada ? "Desbloqueada" : "Protegida con clave"}
-                  </span>
-                ` : ""}
+                <span class="candado-tag ${desbloqueada ? "candado-libre" : "candado-bloqueado"}">
+                  ${desbloqueada ? "Desbloqueada" : "Protegida con clave"}
+                </span>
               </div>
-            `}
+            ` : ""}
 
             ${f.participa ? `
-              ${esAdmin ? `
-                <select data-paquete="${f.id}">
-                  ${PAQUETES.map(pq => `<option value="${pq.titulo}" ${f.paqueteTitulo === pq.titulo ? "selected" : ""}>${pq.titulo}</option>`).join("")}
-                </select>
-              ` : ""}
-
-              <div class="status-note">Puntos con foto: ${listos} / ${f.puntos.length}</div>
+              <div class="status-note">Opciones desplegadas (${cfg.label}) · Puntos con foto: ${listos} / ${f.puntos.length}</div>
 
               <div class="puntos-lista">
                 ${f.puntos.map((pt, pIdx) => {
@@ -1343,7 +1373,7 @@
                   `;
                 }).join("")}
               </div>
-            ` : `<div class="no-participa-msg">Hoy no le toca limpieza (${cfg.label}).</div>`}
+            ` : `<div class="no-participa-msg">No — Hoy no le toca limpieza (${cfg.label}).</div>`}
           </div>
         `;
 
@@ -1364,26 +1394,14 @@
 
       grid.querySelectorAll("[data-turno-isla]").forEach(sel => {
         sel.addEventListener("change", e => {
-          if (!esAdmin) return;
           const id = Number(e.target.dataset.turnoIsla);
           const cfg = obtenerConfigTurnoIsla(e.target.value);
           state.fichas[id].turnoIsla = cfg.value;
           state.fichas[id].turno = cfg.turno;
           state.fichas[id].isla = cfg.isla;
           state.fichas[id].participa = cfg.participa;
-          actualizarEstadoFicha(state.fichas[id]);
-          guardarEstado();
-          render();
-        });
-      });
-
-      grid.querySelectorAll("[data-paquete]").forEach(sel => {
-        sel.addEventListener("change", e => {
-          if (!esAdmin) return;
-          const id = Number(e.target.dataset.paquete);
-          const elegido = PAQUETES.find(pq => pq.titulo === e.target.value) || PAQUETES[0];
-          state.fichas[id].paqueteTitulo = elegido.titulo;
-          state.fichas[id].puntos = crearPuntos(elegido);
+          state.fichas[id].paqueteTitulo = cfg.label;
+          state.fichas[id].puntos = crearPuntosDesdeCfg(cfg);
           actualizarEstadoFicha(state.fichas[id]);
           guardarEstado();
           render();
@@ -1439,7 +1457,7 @@
       document.getElementById("modalFotoTitulo").textContent = `${ficha.nombre} — ${formatearNombrePunto(punto.nombre)}`;
       document.getElementById("inputFotoArchivo").value = "";
       document.getElementById("inputNotaPunto").value = punto.nota || "";
-      document.getElementById("mensajeFotoModal").textContent = "Toca 'Elegir archivo' para tomar o seleccionar tu foto.";
+      document.getElementById("mensajeFotoModal").textContent = "Toca 'Elegir archivo' para seleccionar tu foto.";
       const prev = document.getElementById("previewFotoModal");
       prev.src = "";
       prev.style.display = "none";
@@ -1513,12 +1531,18 @@
       if (activos.length < 2) return;
       const rotados = activos.map(f => ({
         turnoIsla: f.turnoIsla,
+        turno: f.turno,
+        isla: f.isla,
+        participa: f.participa,
         paqueteTitulo: f.paqueteTitulo,
         puntos: f.puntos
       }));
       rotados.unshift(rotados.pop());
       activos.forEach((f, i) => {
         f.turnoIsla = rotados[i].turnoIsla;
+        f.turno = rotados[i].turno;
+        f.isla = rotados[i].isla;
+        f.participa = rotados[i].participa;
         f.paqueteTitulo = rotados[i].paqueteTitulo;
         f.puntos = rotados[i].puntos;
         actualizarEstadoFicha(f);
