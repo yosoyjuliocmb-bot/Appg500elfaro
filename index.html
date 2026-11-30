@@ -227,8 +227,20 @@
 
     .campos { margin-top: 10px; display: grid; gap: 8px; }
 
+    .selector-doble {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 440px) {
+      .selector-doble.dos-cols {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
     .campo-label {
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: #ddd6fe;
       display: block;
@@ -239,8 +251,8 @@
       background: var(--card-2);
       border: 1px solid #4c2e82;
       border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 0.8rem;
+      padding: 7px 10px;
+      font-size: 0.78rem;
       color: #e9d5ff;
       display: flex;
       justify-content: space-between;
@@ -250,7 +262,7 @@
     }
 
     .candado-tag {
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 800;
       padding: 2px 8px;
       border-radius: 999px;
@@ -480,7 +492,7 @@
         <div class="stat"><strong id="cntFuera" style="color:#c4b5fd;">0</strong><span>No les toca hoy</span></div>
       </div>
 
-      <div class="meta-small">Cada cajero elige su turno e isla (Matutino Isla A/B, Vespertino Isla A/B o No toca / Descanso) y ve las opciones desplegadas de esa isla. Aceitera y Dispensador: máx. 3 fotos en su mismo campo.</div>
+      <div class="meta-small">Elige primero el turno (Turno Mañana / Turno Tarde / No toca / Descanso) y después la isla (Isla A / Isla B) para desplegar las opciones correspondientes.</div>
     </div>
 
     <div id="gridLimpieza" class="grid-tarjetas"></div>
@@ -504,7 +516,7 @@
   <div id="modalAdminPass" class="modal-backdrop">
     <div class="modal-box">
       <h3 style="margin-top:0;">Acceso Administrador</h3>
-      <div class="meta-small">Ingresa la contraseña de administrador para gestionar turnos, islas, paquetes, limpieza y ver el panel de cumplimiento.</div>
+      <div class="meta-small">Ingresa la contraseña de administrador para gestionar turnos, islas, limpieza y ver el panel de cumplimiento.</div>
       <div class="campos">
         <input id="inputPassAdmin" type="password" placeholder="Contraseña de administrador..." autocomplete="off" />
         <div id="msgPassAdmin" class="meta-small" style="color:#f472b6;"></div>
@@ -616,7 +628,7 @@
     });
 
     const FIREBASE_DB_URL = "https://farosantader-default-rtdb.firebaseio.com/faro_limpieza_nuevo.json";
-    const STORAGE_KEY = "faro_limpieza_turno_isla_v2";
+    const STORAGE_KEY = "faro_limpieza_turno_isla_v3";
     const IDB_NAME = "FaroLimpiezaDB";
     const IDB_STORE = "estadoStore";
     const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
@@ -630,97 +642,131 @@
       "Karla": "1106"
     };
 
-    const OPCIONES_TURNO_ISLA = [
-      {
-        value: "Matutino_IslaA",
-        label: "Matutino · Isla A",
+    const CATALOGO_TURNOS_ISLAS = {
+      "Manana|IslaA": {
+        key: "Manana|IslaA",
         turno: "Manana",
-        isla: "Isla A",
+        turnoLabel: "Turno Mañana",
+        isla: "IslaA",
+        islaLabel: "Isla A",
+        label: "Turno Mañana · Isla A",
         participa: true,
         puntos: [
-          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma descarga",
-          "Motobomba abierta", "Motobomba cerrada", "Pozo 1", "Pozo 2",
-          "Pozo 3", "Cuarto de vaciados / basura", "Aceitera", "Dispensador"
+          { nombre: "Bocatoma 1", maxFotos: 1 },
+          { nombre: "Bocatoma 2", maxFotos: 1 },
+          { nombre: "Bocatoma 3", maxFotos: 1 },
+          { nombre: "Bocatoma descarga", maxFotos: 1 },
+          { nombre: "Motobomba abierta", maxFotos: 1 },
+          { nombre: "Moto bomba cerrada", maxFotos: 1 },
+          { nombre: "Pozo 1", maxFotos: 1 },
+          { nombre: "Pozo 2", maxFotos: 1 },
+          { nombre: "Pozo 3", maxFotos: 1 },
+          { nombre: "Cuarto de basura", maxFotos: 3 },
+          { nombre: "Aceitera", maxFotos: 3 },
+          { nombre: "dispensador", maxFotos: 3 },
+          { nombre: "Dispensador diesel", maxFotos: 3 }
         ]
       },
-      {
-        value: "Matutino_IslaB",
-        label: "Matutino · Isla B",
+      "Manana|IslaB": {
+        key: "Manana|IslaB",
         turno: "Manana",
-        isla: "Isla B",
+        turnoLabel: "Turno Mañana",
+        isla: "IslaB",
+        islaLabel: "Isla B",
+        label: "Turno Mañana · Isla B",
         participa: true,
         puntos: [
-          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
-          "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
-          "Pozo 1", "Pozo 2", "Pozo 3", "Aceitera", "Dispensador"
+          { nombre: "Bocatoma 1", maxFotos: 1 },
+          { nombre: "Bocatoma 2", maxFotos: 1 },
+          { nombre: "Bocatoma 3", maxFotos: 1 },
+          { nombre: "Bocatoma 4", maxFotos: 1 },
+          { nombre: "Bocatoma descarga", maxFotos: 1 },
+          { nombre: "Motobomba abierta", maxFotos: 1 },
+          { nombre: "Moto bomba cerrada", maxFotos: 1 },
+          { nombre: "Pozo 1", maxFotos: 1 },
+          { nombre: "Pozo 2", maxFotos: 1 },
+          { nombre: "Pozo 3", maxFotos: 1 },
+          { nombre: "Aceitera", maxFotos: 3 },
+          { nombre: "Dispensador", maxFotos: 3 }
         ]
       },
-      {
-        value: "Vespertino_IslaA",
-        label: "Vespertino · Isla A",
+      "Tarde|IslaA": {
+        key: "Tarde|IslaA",
         turno: "Tarde",
-        isla: "Isla A",
+        turnoLabel: "Turno Tarde",
+        isla: "IslaA",
+        islaLabel: "Isla A",
+        label: "Turno Tarde · Isla A",
         participa: true,
         puntos: [
-          "Bocatoma 1", "Bocatoma 2", "Bocatoma 3", "Bocatoma 4",
-          "Bocatoma descarga", "Motobomba abierta", "Motobomba cerrada",
-          "Cuarto eléctrico / vaciados", "Aceitera", "Dispensador"
+          { nombre: "Bocatoma 1", maxFotos: 1 },
+          { nombre: "Bocatoma 2", maxFotos: 1 },
+          { nombre: "Bocatoma 3", maxFotos: 1 },
+          { nombre: "Bocatoma 4", maxFotos: 1 },
+          { nombre: "Bocatoma descarga", maxFotos: 1 },
+          { nombre: "Motobomba abierta", maxFotos: 1 },
+          { nombre: "Moto bomba cerrada", maxFotos: 1 },
+          { nombre: "Cuarto eléctrico", maxFotos: 3 },
+          { nombre: "Aceitera", maxFotos: 3 },
+          { nombre: "dispensador", maxFotos: 3 },
+          { nombre: "Satélite diesel", maxFotos: 3 }
         ]
       },
-      {
-        value: "Vespertino_IslaB",
-        label: "Vespertino · Isla B",
+      "Tarde|IslaB": {
+        key: "Tarde|IslaB",
         turno: "Tarde",
-        isla: "Isla B",
+        turnoLabel: "Turno Tarde",
+        isla: "IslaB",
+        islaLabel: "Isla B",
+        label: "Turno Tarde · Isla B",
         participa: true,
         puntos: [
-          "Pozo 1", "Pozo 2", "Pozo 3", "Pozo 4", "Pozo 5",
-          "Cuarto compresora / vaciados", "Aceitera", "Dispensador"
+          { nombre: "Pozo 1", maxFotos: 1 },
+          { nombre: "Pozo 2", maxFotos: 1 },
+          { nombre: "Pozo 3", maxFotos: 1 },
+          { nombre: "Pozo 4", maxFotos: 1 },
+          { nombre: "Cuarto compresora", maxFotos: 3 },
+          { nombre: "Aceitera", maxFotos: 3 },
+          { nombre: "dispensador", maxFotos: 3 }
         ]
       },
-      {
-        value: "NoToca",
-        label: "No toca hoy (Sí / No)",
+      "NoToca|None": {
+        key: "NoToca|None",
         turno: "NoToca",
-        isla: "Sin isla",
+        turnoLabel: "No toca hoy (No)",
+        isla: "None",
+        islaLabel: "Sin isla",
+        label: "No toca hoy (No)",
         participa: false,
         puntos: []
       },
-      {
-        value: "Descanso",
-        label: "Descanso (No limpia)",
+      "Descanso|None": {
+        key: "Descanso|None",
         turno: "Descanso",
-        isla: "Sin isla",
+        turnoLabel: "Descanso (No limpia)",
+        isla: "None",
+        islaLabel: "Sin isla",
+        label: "Descanso (No limpia)",
         participa: false,
         puntos: []
       }
-    ];
+    };
 
-    function obtenerConfigTurnoIsla(claveTurnoIsla, turnoRespaldo) {
-      if (claveTurnoIsla === "Manana_IslaA") return OPCIONES_TURNO_ISLA[0];
-      if (claveTurnoIsla === "Manana_IslaB") return OPCIONES_TURNO_ISLA[1];
-      if (claveTurnoIsla === "Tarde_IslaA") return OPCIONES_TURNO_ISLA[2];
-      if (claveTurnoIsla === "Tarde_IslaB") return OPCIONES_TURNO_ISLA[3];
-      const directa = OPCIONES_TURNO_ISLA.find(o => o.value === claveTurnoIsla);
-      if (directa) return directa;
-      if (turnoRespaldo === "Manana") return OPCIONES_TURNO_ISLA[0];
-      if (turnoRespaldo === "Tarde") return OPCIONES_TURNO_ISLA[2];
-      if (turnoRespaldo === "NoToca") return OPCIONES_TURNO_ISLA[4];
-      if (turnoRespaldo === "Descanso") return OPCIONES_TURNO_ISLA[5];
-      return OPCIONES_TURNO_ISLA[0];
+    function resolverConfig(turnoVal, islaVal) {
+      const t = turnoVal === "Manana" || turnoVal === "Tarde" || turnoVal === "NoToca" || turnoVal === "Descanso"
+        ? turnoVal
+        : "Manana";
+      if (t === "NoToca") return CATALOGO_TURNOS_ISLAS["NoToca|None"];
+      if (t === "Descanso") return CATALOGO_TURNOS_ISLAS["Descanso|None"];
+      const isl = islaVal === "IslaB" ? "IslaB" : "IslaA";
+      return CATALOGO_TURNOS_ISLAS[`${t}|${isl}`];
     }
 
-    function esPuntoConMax3(nombrePunto) {
-      const n = String(nombrePunto || "").toLowerCase();
-      return n.includes("aceitera") || n.includes("dispensador");
-    }
-
-    function formatearNombrePunto(nombrePunto) {
-      if (esPuntoConMax3(nombrePunto)) {
-        const limpio = String(nombrePunto || "").replace(/\s*\(m[aá]x\.?\s*3[^)]*\)/gi, "").trim();
-        return `${limpio} (máx. 3 fotos)`;
+    function etiquetaPunto(pt) {
+      if (pt && pt.maxFotos === 3) {
+        return `${pt.nombre} (3)`;
       }
-      return nombrePunto;
+      return pt.nombre;
     }
 
     function abrirIDB() {
@@ -908,22 +954,30 @@
 
     function crearPuntosDesdeCfg(cfg) {
       if (!cfg || !cfg.participa || !Array.isArray(cfg.puntos)) return [];
-      return cfg.puntos.map(nombre => ({
-        nombre,
+      return cfg.puntos.map(item => ({
+        nombre: item.nombre,
+        maxFotos: item.maxFotos || 1,
         fotos: [],
         nota: ""
       }));
     }
 
     function crearEstadoInicial() {
-      const iniciales = ["Matutino_IslaA", "Matutino_IslaB", "Vespertino_IslaA", "Vespertino_IslaB", "NoToca", "Descanso"];
+      const iniciales = [
+        ["Manana", "IslaA"],
+        ["Manana", "IslaB"],
+        ["Tarde", "IslaA"],
+        ["Tarde", "IslaB"],
+        ["NoToca", "None"],
+        ["Descanso", "None"]
+      ];
       return {
         fichas: PERSONAS.map((nombre, idx) => {
-          const cfg = obtenerConfigTurnoIsla(iniciales[idx]);
+          const [tVal, iVal] = iniciales[idx];
+          const cfg = resolverConfig(tVal, iVal);
           return {
             id: idx,
             nombre,
-            turnoIsla: cfg.value,
             turno: cfg.turno,
             isla: cfg.isla,
             participa: cfg.participa,
@@ -938,8 +992,7 @@
     }
 
     function actualizarEstadoFicha(ficha) {
-      const cfg = obtenerConfigTurnoIsla(ficha.turnoIsla, ficha.turno);
-      ficha.turnoIsla = cfg.value;
+      const cfg = resolverConfig(ficha.turno, ficha.isla);
       ficha.turno = cfg.turno;
       ficha.isla = cfg.isla;
       ficha.participa = cfg.participa;
@@ -967,22 +1020,23 @@
 
       const fichas = PERSONAS.map((nombre, idx) => {
         const f = rawFichas.find(x => x && (x.nombre === nombre || Number(x.id) === idx)) || rawFichas[idx] || {};
-        const cfg = obtenerConfigTurnoIsla(f.turnoIsla, f.turno);
+        const cfg = resolverConfig(f.turno, f.isla);
 
         let puntos = [];
         if (cfg.participa) {
-          if (Array.isArray(f.puntos) && f.puntos.length > 0) {
+          if (Array.isArray(f.puntos) && f.puntos.length === cfg.puntos.length && f.puntos.length > 0) {
             puntos = f.puntos.map((p, pIdx) => {
-              if (typeof p === "string") return { nombre: p, fotos: [], nota: "" };
-              const nombreP = (p && p.nombre) || cfg.puntos[pIdx] || `Punto ${pIdx + 1}`;
+              const defPt = cfg.puntos[pIdx];
+              const maxF = defPt ? defPt.maxFotos : 1;
               let fotos = Array.isArray(p && p.fotos)
                 ? p.fotos.filter(ft => ft && typeof ft.data === "string" && ft.data.length > 0)
                 : [];
-              if (esPuntoConMax3(nombreP) && fotos.length > 3) {
-                fotos = fotos.slice(fotos.length - 3);
+              if (fotos.length > maxF) {
+                fotos = fotos.slice(fotos.length - maxF);
               }
               return {
-                nombre: nombreP,
+                nombre: defPt ? defPt.nombre : ((p && p.nombre) || `Punto ${pIdx + 1}`),
+                maxFotos: maxF,
                 fotos,
                 nota: (p && p.nota) || ""
               };
@@ -995,7 +1049,6 @@
         const fichaNormalizada = {
           id: idx,
           nombre,
-          turnoIsla: cfg.value,
           turno: cfg.turno,
           isla: cfg.isla,
           participa: cfg.participa,
@@ -1138,8 +1191,8 @@
       });
     }
 
-    function abrirFotoGrande(fichaNombre, puntoNombre, foto, nota) {
-      document.getElementById("modalVerFotoTitulo").textContent = `${fichaNombre} · ${formatearNombrePunto(puntoNombre)}`;
+    function abrirFotoGrande(fichaNombre, punto, foto, nota) {
+      document.getElementById("modalVerFotoTitulo").textContent = `${fichaNombre} · ${etiquetaPunto(punto)}`;
       document.getElementById("modalVerFotoMeta").textContent = `Hora: ${foto.hora}${nota ? " · " + nota : ""}`;
       document.getElementById("imgVerFotoGrande").src = foto.data;
       document.getElementById("modalVerFoto").classList.add("open");
@@ -1179,7 +1232,7 @@
       let totalFotosHoy = 0;
 
       state.fichas.forEach(f => {
-        const cfg = obtenerConfigTurnoIsla(f.turnoIsla, f.turno);
+        const cfg = resolverConfig(f.turno, f.isla);
         const totalPuntos = f.puntos.length;
         const puntosListos = f.puntos.filter(p => p.fotos.length > 0).length;
         const fotosPersona = f.puntos.reduce((acc, p) => acc + p.fotos.length, 0);
@@ -1218,7 +1271,7 @@
             cardFoto.className = "evidencia-card";
             cardFoto.innerHTML = `
               <img src="${ft.data}" alt="${f.nombre} - ${pt.nombre}" data-admin-ver="${f.id}|${pIdx}|${ftIdx}" />
-              <div class="evidencia-caption"><strong>${f.nombre}</strong> (${cfg.label})<br/>${formatearNombrePunto(pt.nombre)}<br/>${ft.hora}</div>
+              <div class="evidencia-caption"><strong>${f.nombre}</strong> (${cfg.label})<br/>${etiquetaPunto(pt)}<br/>${ft.hora}</div>
             `;
             galeriaAll.appendChild(cardFoto);
           });
@@ -1235,7 +1288,7 @@
           const ficha = state.fichas[fId];
           const punto = ficha.puntos[pIdx];
           const foto = punto.fotos[ftIdx];
-          if (foto) abrirFotoGrande(ficha.nombre, punto.nombre, foto, punto.nota);
+          if (foto) abrirFotoGrande(ficha.nombre, punto, foto, punto.nota);
         });
       });
     }
@@ -1292,13 +1345,13 @@
       grid.innerHTML = "";
 
       state.fichas.forEach(f => {
-        const cfg = obtenerConfigTurnoIsla(f.turnoIsla, f.turno);
+        const cfg = resolverConfig(f.turno, f.isla);
         const card = document.createElement("div");
         const claseEstado = !f.participa ? "estado-descanso" : `estado-${f.estado}`;
         card.className = `ficha ${claseEstado}`;
 
         const badgeTexto = !f.participa
-          ? (cfg.value === "NoToca" ? "NO TOCA (NO)" : "DESCANSO")
+          ? (cfg.turno === "NoToca" ? "NO TOCA (NO)" : "DESCANSO")
           : f.estado === "verde" ? "COMPLETO"
           : f.estado === "pendiente" ? "EN PROCESO"
           : "PENDIENTE";
@@ -1321,11 +1374,26 @@
           </div>
 
           <div class="campos">
-            <div>
-              <label class="campo-label" for="selTurnoIsla_${f.id}">Turno e Isla (elige o varía: Sí / No)</label>
-              <select id="selTurnoIsla_${f.id}" data-turno-isla="${f.id}">
-                ${OPCIONES_TURNO_ISLA.map(op => `<option value="${op.value}" ${cfg.value === op.value ? "selected" : ""}>${op.label}</option>`).join("")}
-              </select>
+            <div class="selector-doble ${cfg.participa ? "dos-cols" : ""}">
+              <div>
+                <label class="campo-label" for="selTurno_${f.id}">1. Turno</label>
+                <select id="selTurno_${f.id}" data-sel-turno="${f.id}">
+                  <option value="Manana" ${cfg.turno === "Manana" ? "selected" : ""}>Turno Mañana</option>
+                  <option value="Tarde" ${cfg.turno === "Tarde" ? "selected" : ""}>Turno Tarde</option>
+                  <option value="NoToca" ${cfg.turno === "NoToca" ? "selected" : ""}>No toca hoy (No)</option>
+                  <option value="Descanso" ${cfg.turno === "Descanso" ? "selected" : ""}>Descanso (No limpia)</option>
+                </select>
+              </div>
+
+              ${cfg.participa ? `
+                <div>
+                  <label class="campo-label" for="selIsla_${f.id}">2. Isla</label>
+                  <select id="selIsla_${f.id}" data-sel-isla="${f.id}">
+                    <option value="IslaA" ${cfg.isla === "IslaA" ? "selected" : ""}>Isla A</option>
+                    <option value="IslaB" ${cfg.isla === "IslaB" ? "selected" : ""}>Isla B</option>
+                  </select>
+                </div>
+              ` : ""}
             </div>
 
             ${!esAdmin && f.participa ? `
@@ -1338,20 +1406,22 @@
             ` : ""}
 
             ${f.participa ? `
-              <div class="status-note">Opciones desplegadas (${cfg.label}) · Puntos con foto: ${listos} / ${f.puntos.length}</div>
+              <div class="status-note">${cfg.label} · Puntos con foto: ${listos} / ${f.puntos.length}</div>
 
               <div class="puntos-lista">
                 ${f.puntos.map((pt, pIdx) => {
                   const ok = pt.fotos.length > 0;
-                  const tope3 = esPuntoConMax3(pt.nombre);
-                  const lleno3 = tope3 && pt.fotos.length >= 3;
-                  const tituloMostrado = formatearNombrePunto(pt.nombre);
+                  const maxF = pt.maxFotos || 1;
+                  const lleno = pt.fotos.length >= maxF;
+                  const tituloMostrado = etiquetaPunto(pt);
                   return `
                     <div class="punto-item ${ok ? "listo" : ""}">
                       <div style="flex:1;">
                         <div class="punto-nombre">${tituloMostrado}</div>
                         <div class="punto-sub">
-                          ${ok ? `${pt.fotos.length}${tope3 ? "/3" : ""} foto(s) · ${pt.fotos[pt.fotos.length - 1].hora}` : (tope3 ? "0/3 fotos" : "Sin foto todavía")}
+                          ${ok
+                            ? `${pt.fotos.length}${maxF > 1 ? `/${maxF}` : ""} foto(s) · ${pt.fotos[pt.fotos.length - 1].hora}`
+                            : (maxF > 1 ? `0/${maxF} fotos` : "Sin foto todavía")}
                           ${pt.nota ? ` · "${pt.nota}"` : ""}
                         </div>
                         ${ok ? `
@@ -1363,8 +1433,8 @@
                           </div>
                         ` : ""}
                       </div>
-                      ${lleno3
-                        ? `<span class="badge badge-verde">3/3</span>`
+                      ${lleno
+                        ? `<span class="badge badge-verde">${maxF > 1 ? `${maxF}/${maxF}` : "LISTO"}</span>`
                         : `<button type="button" class="btn-sm ${ok ? "secondary" : "success"}" data-subir="${f.id}|${pIdx}">
                             ${ok ? "+ Foto" : "Subir foto"}
                           </button>`
@@ -1392,17 +1462,34 @@
         });
       });
 
-      grid.querySelectorAll("[data-turno-isla]").forEach(sel => {
+      grid.querySelectorAll("[data-sel-turno]").forEach(sel => {
         sel.addEventListener("change", e => {
-          const id = Number(e.target.dataset.turnoIsla);
-          const cfg = obtenerConfigTurnoIsla(e.target.value);
-          state.fichas[id].turnoIsla = cfg.value;
-          state.fichas[id].turno = cfg.turno;
-          state.fichas[id].isla = cfg.isla;
-          state.fichas[id].participa = cfg.participa;
-          state.fichas[id].paqueteTitulo = cfg.label;
-          state.fichas[id].puntos = crearPuntosDesdeCfg(cfg);
-          actualizarEstadoFicha(state.fichas[id]);
+          const id = Number(e.target.dataset.selTurno);
+          const actual = state.fichas[id];
+          const islaActual = actual.isla === "IslaB" ? "IslaB" : "IslaA";
+          const cfg = resolverConfig(e.target.value, islaActual);
+          actual.turno = cfg.turno;
+          actual.isla = cfg.isla;
+          actual.participa = cfg.participa;
+          actual.paqueteTitulo = cfg.label;
+          actual.puntos = crearPuntosDesdeCfg(cfg);
+          actualizarEstadoFicha(actual);
+          guardarEstado();
+          render();
+        });
+      });
+
+      grid.querySelectorAll("[data-sel-isla]").forEach(sel => {
+        sel.addEventListener("change", e => {
+          const id = Number(e.target.dataset.selIsla);
+          const actual = state.fichas[id];
+          const cfg = resolverConfig(actual.turno, e.target.value);
+          actual.turno = cfg.turno;
+          actual.isla = cfg.isla;
+          actual.participa = cfg.participa;
+          actual.paqueteTitulo = cfg.label;
+          actual.puntos = crearPuntosDesdeCfg(cfg);
+          actualizarEstadoFicha(actual);
           guardarEstado();
           render();
         });
@@ -1436,7 +1523,7 @@
           const ficha = state.fichas[fId];
           const punto = ficha.puntos[pIdx];
           const foto = punto.fotos[ftIdx];
-          if (foto) abrirFotoGrande(ficha.nombre, punto.nombre, foto, punto.nota);
+          if (foto) abrirFotoGrande(ficha.nombre, punto, foto, punto.nota);
         });
       });
     }
@@ -1447,14 +1534,15 @@
     function abrirModalFoto(fichaId, puntoId) {
       const ficha = state.fichas[fichaId];
       const punto = ficha.puntos[puntoId];
-      if (esPuntoConMax3(punto.nombre) && punto.fotos.length >= 3) {
+      const maxF = punto.maxFotos || 1;
+      if (punto.fotos.length >= maxF) {
         return;
       }
 
       objetivoFoto = { fichaId, puntoId };
       fotoListaData = "";
 
-      document.getElementById("modalFotoTitulo").textContent = `${ficha.nombre} — ${formatearNombrePunto(punto.nombre)}`;
+      document.getElementById("modalFotoTitulo").textContent = `${ficha.nombre} — ${etiquetaPunto(punto)}`;
       document.getElementById("inputFotoArchivo").value = "";
       document.getElementById("inputNotaPunto").value = punto.nota || "";
       document.getElementById("mensajeFotoModal").textContent = "Toca 'Elegir archivo' para seleccionar tu foto.";
@@ -1497,9 +1585,9 @@
 
       const ficha = state.fichas[objetivoFoto.fichaId];
       const punto = ficha.puntos[objetivoFoto.puntoId];
-      const tope3 = esPuntoConMax3(punto.nombre);
-      if (tope3 && punto.fotos.length >= 3) {
-        msg.textContent = "Ya llegaste al máximo de 3 fotos en este campo.";
+      const maxF = punto.maxFotos || 1;
+      if (punto.fotos.length >= maxF) {
+        msg.textContent = `Ya llegaste al máximo de ${maxF} foto(s) en este campo.`;
         return;
       }
 
@@ -1530,7 +1618,6 @@
       const activos = state.fichas.filter(f => f.participa);
       if (activos.length < 2) return;
       const rotados = activos.map(f => ({
-        turnoIsla: f.turnoIsla,
         turno: f.turno,
         isla: f.isla,
         participa: f.participa,
@@ -1539,7 +1626,6 @@
       }));
       rotados.unshift(rotados.pop());
       activos.forEach((f, i) => {
-        f.turnoIsla = rotados[i].turnoIsla;
         f.turno = rotados[i].turno;
         f.isla = rotados[i].isla;
         f.participa = rotados[i].participa;
