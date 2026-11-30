@@ -627,25 +627,16 @@
       deferredInstallPrompt = null;
     });
 
-    const FIREBASE_CONFIG_G500 = {
-      apiKey: "AIzaSyBDkeX4Ahw-PdV4PMY9TR2w2CkqTocQqeo",
-      authDomain: "g500elfaro.firebaseapp.com",
-      projectId: "g500elfaro",
-      storageBucket: "g500elfaro.firebasestorage.app",
-      messagingSenderId: "386028852120",
-      appId: "1:386028852120:web:fc4dd441cd8ffb0055d1ed",
-      measurementId: "G-74Z33LTL8N"
-    };
-
-    const FIREBASE_DB_URL = `https://${FIREBASE_CONFIG_G500.projectId}-default-rtdb.firebaseio.com/faro_limpieza_g500.json`;
-    const STORAGE_KEY = "faro_limpieza_g500elfaro_v1";
+    const FIREBASE_BASE_URL = "https://g500elfaro-default-rtdb.firebaseio.com".replace(/\/+$/, "");
+    const FIREBASE_DB_URL = `${FIREBASE_BASE_URL}/faro_limpieza_g500.json`;
+    const STORAGE_KEY = "faro_limpieza_g500elfaro_v2";
     const IDB_NAME = "FaroLimpiezaG500DB";
     const IDB_STORE = "estadoStore";
     const CLAVES_ADMIN = ["admin 1985", "admin1985", "1985"];
     const PERSONAS = ["Ana", "Julio", "Alma", "Fátima", "Xochitl", "Karla"];
     const CLAVES_INICIALES = {
-      "Ana": "8489",
-      "Julio": "030717",
+      "Ana": "1101",
+      "Julio": "1102",
       "Alma": "1103",
       "Fátima": "1104",
       "Xochitl": "1105",
@@ -837,7 +828,7 @@
     let accionPendientePersona = null;
     let toquesSecretos = 0;
     let timerToques = null;
-    let ultimoDetalleNube = `Proyecto ${FIREBASE_CONFIG_G500.projectId} · Sin verificar aún`;
+    let ultimoDetalleNube = `${FIREBASE_BASE_URL} · Sin verificar aún`;
 
     function actualizarTextoDiagnostico() {
       const el = document.getElementById("diagnosticoNubeAdmin");
@@ -1098,20 +1089,20 @@
         }, 9000);
         if (!res.ok) {
           const txt = await res.text().catch(() => "");
-          ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] Error ${res.status} al subir (${txt.slice(0, 90) || "revisa Reglas en Firebase"})`;
+          ultimoDetalleNube = `Error ${res.status} al subir (${txt.slice(0, 90) || "revisa Reglas en Firebase"})`;
           actualizarTextoDiagnostico();
           pendienteSubir = true;
           pill.textContent = "Guardado en teléfono · " + ahoraHora();
           return false;
         }
         pendienteSubir = false;
-        ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] Conectado y guardado (${ahoraHora()})`;
+        ultimoDetalleNube = `Conectado y guardado (${ahoraHora()})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Nube sincronizada · " + ahoraHora();
         return true;
       } catch (err) {
         pendienteSubir = true;
-        ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o URL/reglas"})`;
+        ultimoDetalleNube = `No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o URL/reglas"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
         return false;
@@ -1129,7 +1120,7 @@
         const res = await fetchConTimeout(FIREBASE_DB_URL, {}, 9000);
         if (!res.ok) {
           const txt = await res.text().catch(() => "");
-          ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] Error ${res.status} al leer (${txt.slice(0, 90) || "revisa Reglas en Firebase"})`;
+          ultimoDetalleNube = `Error ${res.status} al leer (${txt.slice(0, 90) || "revisa Reglas en Firebase"})`;
           actualizarTextoDiagnostico();
           pill.textContent = "Guardado en teléfono · " + ahoraHora();
           return;
@@ -1142,13 +1133,13 @@
             state = normalizarEstado(remote);
             await guardarEnIDB(state);
             render();
-            ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] Actualizado desde nube (${ahoraHora()})`;
+            ultimoDetalleNube = `Actualizado desde nube (${ahoraHora()})`;
             actualizarTextoDiagnostico();
             pill.textContent = "Nube sincronizada · " + ahoraHora();
           } else if (localTs > remoteTs || pendienteSubir) {
             await subirNube();
           } else {
-            ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] Conectado y al día (${ahoraHora()})`;
+            ultimoDetalleNube = `Conectado y al día (${ahoraHora()})`;
             actualizarTextoDiagnostico();
             pill.textContent = "Nube sincronizada · " + ahoraHora();
           }
@@ -1156,7 +1147,7 @@
           await subirNube();
         }
       } catch (err) {
-        ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o URL/reglas"})`;
+        ultimoDetalleNube = `No conectó (${err && err.name === "AbortError" ? "tiempo agotado" : "sin red o URL/reglas"})`;
         actualizarTextoDiagnostico();
         pill.textContent = "Guardado en teléfono · " + ahoraHora();
       } finally {
@@ -1304,7 +1295,7 @@
     }
 
     document.getElementById("btnForzarSyncAdmin").addEventListener("click", () => {
-      ultimoDetalleNube = `[${FIREBASE_CONFIG_G500.projectId}] Probando conexión...`;
+      ultimoDetalleNube = "Probando conexión...";
       actualizarTextoDiagnostico();
       sincronizarAutomatico();
     });
